@@ -1,0 +1,37 @@
+{
+	"schemaVersion": 1,
+	"id": "arise",
+	"version": "${version}",
+	"name": "Arise",
+	"description": "Bangkitkan Zombie, Skeleton, dan Creeper yang kamu kalahkan menjadi pasukan bayangan.",
+	"authors": [
+		"Arise"
+	],
+	"license": "CC0-1.0",
+	"icon": "assets/arise/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"arisemod.Arise"
+		],
+		"client": [
+			"arisemod.client.AriseClient"
+		],
+		"fabric-datagen": [
+			"arisemod.client.AriseDataGenerator"
+		]
+	},
+	"mixins": [
+		"arise.mixins.json",
+		{
+			"config": "arise.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

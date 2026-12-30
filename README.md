@@ -1,1 +1,84 @@
-# Arise_Mod
+# Arise 1.0.0 (Prototype)
+
+Kalahkan Zombie, Skeleton, atau Creeper, lalu bangkitkan sebagai pasukan bayangan.
+
+## Persyaratan
+| Komponen | Versi |
+|---|---|
+| Minecraft Java Edition | 26.3 |
+| Fabric Loader | 0.20.1 |
+| Fabric API | 0.170.0+26.3 |
+| Java | 25 |
+
+## Status build (baca dulu)
+Source ini **belum pernah dikompilasi terhadap Minecraft**, jadi `arise-1.0.0.jar` belum ada.
+Lingkungan pengembangannya tidak bisa mengakses server Mojang, Fabric, dan Gradle.
+
+Yang sudah diperiksa:
+- Parse sintaks Java 25: 29 file, 0 error.
+- `tools/RulesTest.java`: 10 assertion aturan percobaan dan kapasitas lulus.
+- Sebagian nama API dicocokkan dengan sumber Fabric API cabang 26.3 dan patch NeoForge 26.3; sisanya dari pengetahuan umum API.
+
+Error kompilasi masih mungkin muncul.
+
+## Membangun jar
+**Di komputer sendiri** (JDK 25, internet):
+
+    ./gradlew build          (Windows: gradlew.bat build)
+
+Hasil: `build/libs/arise-1.0.0.jar` (jangan pakai `-sources.jar`).
+
+**Lewat GitHub** (tanpa memasang JDK): unggah isi folder ini ke repository baru, buka tab *Actions*,
+tunggu workflow `build`, lalu unduh *Artifacts*.
+
+Kalau gagal, kirim log error lengkapnya.
+
+## Instalasi
+Pasang Fabric Loader untuk 26.3, lalu taruh `arise-1.0.0.jar` dan Fabric API di folder `mods`.
+Untuk multiplayer, server dan setiap client memerlukan keduanya.
+
+## Cara bermain
+1. Bunuh Zombie, Skeleton, atau Creeper dengan tanganmu sendiri (senjata atau panahmu).
+2. Loot ditahan, dan hologram serta lingkaran bayangan muncul di tempat mob mati. XP tetap jatuh.
+3. Dekati (5 block), tekan **G**, lalu **BANGKITKAN**. Maksimal 3 percobaan, masing-masing 50%.
+4. Gagal tiga kali: loot vanilla dijatuhkan. Berhasil: animasi lima tahap, lalu bayangan tersimpan.
+5. **R**: panggil semua bayangan, tekan lagi untuk menarik.
+6. **K**: buka Shadow Storage (K atau ESC untuk menutup).
+
+Kapasitas maksimal 6. Bayangan yang mati atau Creeper yang meledak pulih setelah 30 detik.
+Bayangan tersimpan yang terluka pulih 1 HP tiap 2 detik.
+Peluang dan durasi diatur di `src/main/java/arisemod/config/AriseConfig.java`.
+
+## Keputusan yang di luar spesifikasi
+- Tombol **G** ditambahkan, supaya panel tidak tiba-tiba merebut kursor di tengah pertarungan.
+- Ritual yang dibiarkan 5 menit (di chunk termuat) melepaskan loot-nya. Maksimal 8 ritual tertunda per pemain.
+- Barang yang dipungut mob darimu tetap dikembalikan saat ekstraksi berhasil.
+- Bayangan dengan perlengkapan alami menyimpannya.
+
+## Keamanan world
+- Tidak ada block, biome, struktur, atau worldgen baru, dan tidak ada block yang diubah.
+- Bayangan tidak pernah disimpan ke chunk, tidak bisa lewat portal, dan tidak bisa berkonversi.
+- Ledakan Creeper bayangan diganti damage langsung, tanpa ledakan vanilla.
+- Data mod ada di `data/arise/` di dalam folder world.
+- **Sebelum menghapus mod**, selesaikan semua ritual. Loot yang masih ditahan tidak akan bisa diambil.
+
+## Keterbatasan prototype
+- Creeper bermuatan tetap meledak lebih kuat, tetapi tidak menampilkan aura petirnya.
+- Iron Golem dan Snow Golem masih bisa menyerang bayangan; villager bisa kabur darinya.
+- Bayangan tidak menyerang pemain (tanpa PvP).
+- Teks GUI berbahasa Indonesia.
+
+## Checklist pengujian di dalam game
+Tidak satu pun sudah diuji di game. Gunakan salinan world.
+
+- [ ] Mod termuat di 26.3
+- [ ] Panel muncul untuk Zombie, Skeleton, Creeper
+- [ ] Gagal mengurangi kesempatan; 3x gagal menjatuhkan loot satu kali
+- [ ] Berhasil: kelima tahap animasi berjalan dan bayangan tersimpan
+- [ ] Model bayangan tampak gelap (mixin kosmetik; jika tidak, game tetap jalan)
+- [ ] R memanggil dan menarik; K membuka storage
+- [ ] Kapasitas berhenti di 6/6
+- [ ] Data bertahan setelah keluar-masuk; tidak ada loot atau entity ganda
+- [ ] Creeper bayangan tidak merusak block
+- [ ] Menghapus mod dari salinan world tidak merusaknya
+- [ ] Multiplayer: pemain lain tidak bisa memakai ritualmu

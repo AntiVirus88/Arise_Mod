@@ -1,0 +1,125 @@
+package arisemod.network;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+
+import arisemod.Arise;
+
+public final class AriseNetwork {
+	public record ShadowView(String type, String state, float health, float maxHealth, int timer) {
+	}
+
+	public record RitualView(UUID id, String type, boolean baby, String dimension, double x, double y, double z, int attemptsLeft) {
+	}
+
+	public record SyncPayload(List<ShadowView> shadows, List<RitualView> rituals) implements CustomPacketPayload {
+		public static final Type<SyncPayload> TYPE = new Type<>(Arise.id("sync"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SyncPayload> CODEC = StreamCodec.of((buf, p) -> {
+			buf.writeVarInt(p.shadows.size());
+			for (ShadowView s : p.shadows) {
+				buf.writeUtf(s.type);
+				buf.writeUtf(s.state);
+				buf.writeFloat(s.health);
+				buf.writeFloat(s.maxHealth);
+				buf.writeVarInt(s.timer);
+			}
+			buf.writeVarInt(p.rituals.size());
+			for (RitualView r : p.rituals) {
+				buf.writeUUID(r.id);
+				buf.writeUtf(r.type);
+				buf.writeBoolean(r.baby);
+				buf.writeUtf(r.dimension);
+				buf.writeDouble(r.x);
+				buf.writeDouble(r.y);
+				buf.writeDouble(r.z);
+				buf.writeVarInt(r.attemptsLeft);
+			}
+		}, buf -> {
+			List<ShadowView> shadows = new ArrayList<>();
+			for (int i = buf.readVarInt(); i > 0; i--) {
+				shadows.add(new ShadowView(buf.readUtf(), buf.readUtf(), buf.readFloat(), buf.readFloat(), buf.readVarInt()));
+			}
+			List<RitualView> rituals = new ArrayList<>();
+			for (int i = buf.readVarInt(); i > 0; i--) {
+				rituals.add(new RitualView(buf.readUUID(), buf.readUtf(), buf.readBoolean(), buf.readUtf(),
+						buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readVarInt()));
+			}
+			return new SyncPayload(shadows, rituals);
+		});
+
+		@Override
+		public Type<SyncPayload> type() {
+			return TYPE;
+		}
+	}
+
+	public record ResultPayload(boolean success, int attemptsLeft) implements CustomPacketPayload {
+		public static final Type<ResultPayload> TYPE = new Type<>(Arise.id("result"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, ResultPayload> CODEC = StreamCodec.of((buf, p) -> {
+			buf.writeBoolean(p.success);
+			buf.writeVarInt(p.attemptsLeft);
+		}, buf -> new ResultPayload(buf.readBoolean(), buf.readVarInt()));
+
+		@Override
+		public Type<ResultPayload> type() {
+			return TYPE;
+		}
+	}
+
+	public record AwakeningPayload(String mob, double x, double y, double z, boolean baby, int ownerId) implements CustomPacketPayload {
+		public static final Type<AwakeningPayload> TYPE = new Type<>(Arise.id("awakening"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, AwakeningPayload> CODEC = StreamCodec.of((buf, p) -> {
+			buf.writeUtf(p.mob);
+			buf.writeDouble(p.x);
+			buf.writeDouble(p.y);
+			buf.writeDouble(p.z);
+			buf.writeBoolean(p.baby);
+			buf.writeVarInt(p.ownerId);
+		}, buf -> new AwakeningPayload(buf.readUtf(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readBoolean(), buf.readVarInt()));
+
+		@Override
+		public Type<AwakeningPayload> type() {
+			return TYPE;
+		}
+	}
+
+	public record ExtractPayload(UUID ritualId) implements CustomPacketPayload {
+		public static final Type<ExtractPayload> TYPE = new Type<>(Arise.id("extract"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, ExtractPayload> CODEC = StreamCodec.of(
+				(buf, p) -> buf.writeUUID(p.ritualId), buf -> new ExtractPayload(buf.readUUID()));
+
+		@Override
+		public Type<ExtractPayload> type() {
+			return TYPE;
+		}
+	}
+
+	public record TogglePayload() implements CustomPacketPayload {
+		public static final Type<TogglePayload> TYPE = new Type<>(Arise.id("toggle"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, TogglePayload> CODEC = StreamCodec.of(
+				(buf, p) -> { }, buf -> new TogglePayload());
+
+		@Override
+		public Type<TogglePayload> type() {
+			return TYPE;
+		}
+	}
+
+	public static void register() {
+		PayloadTypeRegistry.clientboundPlay().register(SyncPayload.TYPE, SyncPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ResultPayload.TYPE, ResultPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(AwakeningPayload.TYPE, AwakeningPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ExtractPayload.TYPE, ExtractPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(TogglePayload.TYPE, TogglePayload.CODEC);
+	}
+
+	private AriseNetwork() {
+	}
+}

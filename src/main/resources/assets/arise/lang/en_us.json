@@ -1,0 +1,10 @@
+{
+	"key.category.arise.main": "Arise",
+	"key.arise.summon": "Summon / Recall Shadows",
+	"key.arise.storage": "Shadow Storage",
+	"key.arise.ritual": "Open Shadow Extraction",
+	"message.arise.full": "Shadow capacity is full (%s/%s)",
+	"message.arise.peaceful": "Shadows cannot be summoned on Peaceful",
+	"message.arise.no_space": "Not enough safe space to summon every shadow",
+	"message.arise.none": "No shadow is ready to be summoned"
+}

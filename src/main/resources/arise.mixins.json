@@ -1,0 +1,8 @@
+{
+	"required": true,
+	"package": "arisemod.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": ["CreeperMixin", "EntityMixin", "LivingEntityMixin", "MobMixin"],
+	"injectors": { "defaultRequire": 1 },
+	"overwrites": { "requireAnnotations": true }
+}

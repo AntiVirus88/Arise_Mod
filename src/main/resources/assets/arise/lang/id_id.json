@@ -1,0 +1,10 @@
+{
+	"key.category.arise.main": "Arise",
+	"key.arise.summon": "Panggil / Tarik Bayangan",
+	"key.arise.storage": "Penyimpanan Bayangan",
+	"key.arise.ritual": "Buka Shadow Extraction",
+	"message.arise.full": "Kapasitas bayangan penuh (%s/%s)",
+	"message.arise.peaceful": "Bayangan tidak bisa dipanggil di Peaceful",
+	"message.arise.no_space": "Tidak cukup ruang aman untuk semua bayangan",
+	"message.arise.none": "Belum ada bayangan yang siap dipanggil"
+}
