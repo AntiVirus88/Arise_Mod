@@ -29,7 +29,7 @@ public final class ExtractionHud {
 		int y = g.guiHeight() / 2 - 22;
 		Theme.panel(g, x, y, w, 44);
 		g.item(Theme.icon(ritual.type()), x + Theme.SPACE_M, y + 8);
-		g.text(font, "ARISE  " + ritual.attemptsLeft() + "/" + AriseConfig.MAX_ATTEMPTS, x + 30, y + 8, Theme.ACCENT);
+		g.text(font, "ARISE " + ritual.attemptsLeft() + "/" + AriseConfig.MAX_ATTEMPTS + "  " + ritual.chancePercent() + "%", x + 30, y + 8, Theme.ACCENT);
 		g.text(font, ShadowType.byName(ritual.type()).label, x + 30, y + 19, Theme.TEXT);
 		g.text(font, "Tekan " + AriseKeys.ritual.getTranslatedKeyMessage().getString() + " untuk membuka",
 				x + Theme.SPACE_M, y + 31, Theme.TEXT_MUTED);

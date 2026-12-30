@@ -2,9 +2,13 @@ package arisemod.config;
 
 /** Konstanta gameplay terpusat. Ubah di sini untuk menyeimbangkan mod. */
 public final class AriseConfig {
+	/** Peluang penuh saat mob baru mati, turun sampai batas bawah seiring waktu. */
 	public static final float EXTRACTION_CHANCE = 0.5F;
+	public static final float CHANCE_FLOOR = 0.10F;
+	public static final int CHANCE_GRACE_TICKS = 20 * 5;
+	public static final int CHANCE_DECAY_END_TICKS = 20 * 120;
 	public static final int MAX_ATTEMPTS = 3;
-	public static final int MAX_SHADOWS = 6;
+	public static final int MAX_SHADOWS = 15;
 	public static final int MAX_PENDING_RITUALS = 8;
 	public static final double INTERACT_RANGE = 5.0;
 	public static final int ATTEMPT_COOLDOWN_TICKS = 30;

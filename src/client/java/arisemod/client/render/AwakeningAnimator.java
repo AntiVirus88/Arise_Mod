@@ -19,7 +19,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.phys.Vec3;
@@ -30,7 +29,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
 import arisemod.client.ClientState;
 import arisemod.config.AriseConfig;
+import arisemod.data.ShadowType;
 import arisemod.network.AriseNetwork;
+import arisemod.shadow.ShadowFactory;
 
 /**
  * Animasi lima tahap dan penanda ritual. Semua visual client-side: model mob
@@ -76,12 +77,9 @@ public final class AwakeningAnimator {
 	}
 
 	static Mob spawn(ClientLevel level, String type, boolean baby, Vec3 pos, int tint) {
-		Mob mob = switch (type) {
-			case "SKELETON" -> EntityTypes.SKELETON.create(level, EntitySpawnReason.TRIGGERED);
-			case "CREEPER" -> EntityTypes.CREEPER.create(level, EntitySpawnReason.TRIGGERED);
-			default -> EntityTypes.ZOMBIE.create(level, EntitySpawnReason.TRIGGERED);
-		};
-		if (mob == null) return null;
+		if (!(ShadowFactory.entityType(ShadowType.byName(type)).create(level, EntitySpawnReason.TRIGGERED) instanceof Mob mob)) {
+			return null;
+		}
 		if (mob instanceof Zombie zombie) zombie.setBaby(baby);
 		mob.setId(nextId--);
 		mob.setNoGravity(true);
@@ -213,34 +211,52 @@ public final class AwakeningAnimator {
 		}
 	}
 
-	/** Cakram hitam pekat dengan cincin ungu, sedikit di atas permukaan. */
+	/** Ukuran satu "piksel" lingkaran: 2 piksel tekstur vanilla. */
+	private static final float CELL = 0.125F;
+	private static final int FILL = 0x73060A18;
+	private static final int STROKE = 0xC83CB8FF;
+	private static final int HALO = 0x4A2F8CFF;
+
+	/** Lingkaran piksel transparan dengan tepi biru menyala, sedikit di atas permukaan. */
 	static void circle(LevelRenderContext context, Vec3 at, float radius) {
-		if (radius <= 0) return;
+		if (radius < CELL) return;
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		pose.translate(at.x, at.y + 0.02, at.z);
-		context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.debugFilledBox(), (matrix, buffer) -> {
-			ring(matrix, buffer, 0, radius, 0xF2050308);
-			ring(matrix, buffer, radius, radius + 0.12F, 0xFF9B6BFF);
-		});
+		context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.debugFilledBox(),
+				(matrix, buffer) -> pixelDisc(matrix, buffer, radius));
 		pose.popPose();
 	}
 
-	private static void ring(PoseStack.Pose pose, VertexConsumer buffer, float inner, float outer, int color) {
-		int segments = 32;
-		for (int i = 0; i < segments; i++) {
-			double a = Math.PI * 2 * i / segments;
-			double b = Math.PI * 2 * (i + 1) / segments;
-			float[][] quad = {
-					{(float) Math.cos(a) * inner, (float) Math.sin(a) * inner},
-					{(float) Math.cos(a) * outer, (float) Math.sin(a) * outer},
-					{(float) Math.cos(b) * outer, (float) Math.sin(b) * outer},
-					{(float) Math.cos(b) * inner, (float) Math.sin(b) * inner}
-			};
-			// Dua arah putaran supaya tidak hilang oleh face culling.
-			for (int v = 0; v < 4; v++) buffer.addVertex(pose, quad[v][0], 0, quad[v][1]).setColor(color);
-			for (int v = 3; v >= 0; v--) buffer.addVertex(pose, quad[v][0], 0, quad[v][1]).setColor(color);
+	/** Digambar per baris (beberapa quad saja), jadi murah walau ada 15 lingkaran. */
+	private static void pixelDisc(PoseStack.Pose pose, VertexConsumer buffer, float radius) {
+		int rows = (int) Math.ceil(radius / CELL);
+		for (int row = -rows; row < rows; row++) {
+			int outer = halfWidth(row, radius);
+			int inner = Math.max(0, Math.min(outer - 1, Math.min(halfWidth(row - 1, radius), halfWidth(row + 1, radius))));
+			int halo = halfWidth(row, radius + CELL);
+			span(pose, buffer, row, -inner, inner, FILL);
+			span(pose, buffer, row, -outer, -inner, STROKE);
+			span(pose, buffer, row, inner, outer, STROKE);
+			span(pose, buffer, row, -halo, -outer, HALO);
+			span(pose, buffer, row, outer, halo, HALO);
 		}
+	}
+
+	/** Setengah lebar baris dalam jumlah piksel. */
+	private static int halfWidth(int row, float radius) {
+		float z = (row + 0.5F) * CELL;
+		float square = radius * radius - z * z;
+		return square <= 0 ? 0 : Math.round((float) Math.sqrt(square) / CELL);
+	}
+
+	private static void span(PoseStack.Pose pose, VertexConsumer buffer, int row, int from, int to, int color) {
+		if (from >= to) return;
+		float x0 = from * CELL, x1 = to * CELL, z0 = row * CELL, z1 = z0 + CELL;
+		float[][] quad = {{x0, z0}, {x0, z1}, {x1, z1}, {x1, z0}};
+		// Dua arah putaran supaya tidak hilang oleh face culling.
+		for (int v = 0; v < 4; v++) buffer.addVertex(pose, quad[v][0], 0, quad[v][1]).setColor(color);
+		for (int v = 3; v >= 0; v--) buffer.addVertex(pose, quad[v][0], 0, quad[v][1]).setColor(color);
 	}
 
 	private AwakeningAnimator() {

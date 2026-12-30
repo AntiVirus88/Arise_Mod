@@ -1,8 +1,11 @@
 package arisemod.client.gui;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+
+import arisemod.data.ShadowType;
 
 /** Design token GUI Arise. Screen dan HUD hanya memakai nilai dari sini. */
 public final class Theme {
@@ -67,13 +70,10 @@ public final class Theme {
 		return out;
 	}
 
-	/** Ikon memakai kepala mob vanilla. */
+	/** Ikon memakai kepala mob atau spawn egg vanilla. */
 	public static ItemStack icon(String type) {
-		return new ItemStack(switch (type) {
-			case "SKELETON" -> Items.SKELETON_SKULL;
-			case "CREEPER" -> Items.CREEPER_HEAD;
-			default -> Items.ZOMBIE_HEAD;
-		});
+		return new ItemStack(BuiltInRegistries.ITEM.getValue(
+				Identifier.withDefaultNamespace(ShadowType.byName(type).icon)));
 	}
 
 	private Theme() {

@@ -20,12 +20,15 @@ public final class ShadowRecord {
 			Codec.FLOAT.fieldOf("health").forGetter(r -> r.health),
 			Codec.FLOAT.fieldOf("max_health").forGetter(r -> r.maxHealth),
 			Codec.STRING.fieldOf("state").forGetter(r -> r.state.name()),
-			Codec.INT.fieldOf("timer").forGetter(r -> r.timer)
-	).apply(i, (id, type, baby, powered, equipment, health, maxHealth, state, timer) -> {
+			Codec.INT.fieldOf("timer").forGetter(r -> r.timer),
+			// optional: data dari 1.0.1 belum punya field ini.
+			Codec.BOOL.optionalFieldOf("selected", true).forGetter(r -> r.selected)
+	).apply(i, (id, type, baby, powered, equipment, health, maxHealth, state, timer, selected) -> {
 		ShadowRecord record = new ShadowRecord(id, ShadowType.byName(type), baby, powered, equipment, maxHealth);
 		record.health = health;
 		record.state = ShadowState.byName(state);
 		record.timer = timer;
+		record.selected = selected;
 		return record;
 	}));
 
@@ -40,6 +43,8 @@ public final class ShadowRecord {
 	public ShadowState state = ShadowState.STORED;
 	/** Sisa tick untuk RECOVERING atau AWAKENING. */
 	public int timer;
+	/** Ikut dipanggil saat tombol summon ditekan. */
+	public boolean selected = true;
 
 	public ShadowRecord(UUID id, ShadowType type, boolean baby, boolean powered, List<ItemStack> equipment, float maxHealth) {
 		this.id = id;

@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
 import arisemod.config.AriseConfig;
+import arisemod.data.ShadowType;
 import arisemod.network.AriseNetwork;
 
 /** Animasi summon dan recall pasukan. Hanya visual; entity asli diatur server. */
@@ -85,8 +86,12 @@ public final class SquadAnimator {
 
 	private static Mob ghost(ClientLevel level, AriseNetwork.Member member, Vec3 pos) {
 		Mob mob = AwakeningAnimator.spawn(level, member.mob(), member.baby(), pos, GhostRegistry.SHADOW_TINT);
-		if (mob != null && member.mob().equals("SKELETON")) {
-			mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+		if (mob == null) return null;
+		switch (ShadowType.byName(member.mob())) {
+			case SKELETON, STRAY -> mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+			case WITHER_SKELETON -> mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
+			default -> {
+			}
 		}
 		return mob;
 	}

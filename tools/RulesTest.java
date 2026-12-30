@@ -1,12 +1,15 @@
 import arisemod.ritual.ExtractionRules; import arisemod.ritual.ExtractionRules.Outcome; import arisemod.config.AriseConfig;
 public class RulesTest { static int n; static void ok(boolean b){ n++; if(!b) throw new AssertionError("#"+n); }
  public static void main(String[] a){
-  ok(ExtractionRules.resolve(0,0.49f)==Outcome.SUCCESS); ok(ExtractionRules.resolve(0,0.5f)==Outcome.RETRY);
-  ok(ExtractionRules.resolve(1,0.9f)==Outcome.RETRY); ok(ExtractionRules.resolve(2,0.9f)==Outcome.EXHAUSTED);
-  ok(ExtractionRules.resolve(2,0.1f)==Outcome.SUCCESS); ok(ExtractionRules.resolve(3,0.0f)==Outcome.EXHAUSTED);
-  ok(ExtractionRules.hasCapacity(5)); ok(!ExtractionRules.hasCapacity(6));
+  ok(ExtractionRules.resolve(0,0.49f,0.5f)==Outcome.SUCCESS); ok(ExtractionRules.resolve(0,0.5f,0.5f)==Outcome.RETRY);
+  ok(ExtractionRules.resolve(1,0.9f,0.5f)==Outcome.RETRY); ok(ExtractionRules.resolve(2,0.9f,0.5f)==Outcome.EXHAUSTED);
+  ok(ExtractionRules.resolve(2,0.1f,0.5f)==Outcome.SUCCESS); ok(ExtractionRules.resolve(3,0.0f,0.5f)==Outcome.EXHAUSTED);
+  ok(ExtractionRules.hasCapacity(14)); ok(!ExtractionRules.hasCapacity(15));
+  ok(ExtractionRules.chanceAt(0)==0.5f); ok(ExtractionRules.chanceAt(100)==0.5f);
+  ok(Math.abs(ExtractionRules.chanceAt(2400)-0.10f)<1e-5); ok(Math.abs(ExtractionRules.chanceAt(6000)-0.10f)<1e-5);
+  float prev=1; for(int t=0;t<=3000;t+=20){ float c=ExtractionRules.chanceAt(t); ok(c<=prev); prev=c; }
   var r=new java.util.Random(1); int win=0, total=200000;
-  for(int i=0;i<total;i++) for(int u=0;u<3;u++){ var o=ExtractionRules.resolve(u,r.nextFloat()); if(o==Outcome.SUCCESS){win++;break;} if(o==Outcome.EXHAUSTED)break; }
+  for(int i=0;i<total;i++) for(int u=0;u<3;u++){ var o=ExtractionRules.resolve(u,r.nextFloat(),0.5f); if(o==Outcome.SUCCESS){win++;break;} if(o==Outcome.EXHAUSTED)break; }
   ok(Math.abs(win/(double)total-0.875)<0.005);
   ok(AriseConfig.EMERGE_END<AriseConfig.HOLD_END && AriseConfig.DESCEND_END<AriseConfig.TRANSFORM_END && AriseConfig.MOVE_END<AriseConfig.AWAKENING_TICKS);
   System.out.println("lulus "+n+" assertion, peluang total="+win/(double)total); }}

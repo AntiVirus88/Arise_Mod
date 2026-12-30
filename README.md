@@ -1,6 +1,6 @@
-# Arise 1.0.1 (Prototype)
+# Arise 1.0.2 (Prototype)
 
-Kalahkan Zombie, Skeleton, atau Creeper, lalu bangkitkan sebagai pasukan bayangan.
+Kalahkan mob yang didukung, lalu bangkitkan sebagai pasukan bayangan.
 
 ## Persyaratan
 | Komponen | Versi |
@@ -9,6 +9,15 @@ Kalahkan Zombie, Skeleton, atau Creeper, lalu bangkitkan sebagai pasukan bayanga
 | Fabric Loader | 0.20.1 |
 | Fabric API | 0.170.0+26.3 |
 | Java | 25 |
+
+## Perubahan 1.0.2
+- Lingkaran bayangan bergaya piksel, transparan, dengan tepi biru menyala.
+- Shadow Storage menjadi **Shadow Preservation**: 15 slot, 5 kolom, bisa digulir, pilih yang disummon, lepaskan bayangan.
+- Peluang ekstraksi 50% pada 5 detik pertama, lalu turun sampai 10% pada 2 menit.
+- Mob baru: Spider, Enderman, Husk, Drowned, Stray, Blaze, Wither Skeleton, Zombie Villager.
+- Perbaikan: fireball tidak menyalakan api, bayangan ditarik sebelum berubah di air atau salju, hologram tidak menghalangi klik, pencarian target disebar antar tick.
+
+Mob yang didukung: Zombie, Husk, Drowned, Zombie Villager, Skeleton, Stray, Wither Skeleton, Creeper, Spider, Enderman, Blaze.
 
 ## Perubahan 1.0.1
 - Panel semi-transparan dengan tema biru (gelap ke terang).
@@ -21,7 +30,7 @@ Kalahkan Zombie, Skeleton, atau Creeper, lalu bangkitkan sebagai pasukan bayanga
 
     ./gradlew build          (Windows: gradlew.bat build)
 
-Hasil: `build/libs/arise-1.0.1.jar` (jangan pakai `-sources.jar`).
+Hasil: `build/libs/arise-1.0.2.jar` (jangan pakai `-sources.jar`).
 
 **Lewat GitHub** (tanpa memasang JDK): unggah isi folder ini ke repository baru, buka tab *Actions*,
 tunggu workflow `build`, lalu unduh *Artifacts*.
@@ -29,18 +38,18 @@ tunggu workflow `build`, lalu unduh *Artifacts*.
 Kalau gagal, kirim log error lengkapnya.
 
 ## Instalasi
-Pasang Fabric Loader untuk 26.3, lalu taruh `arise-1.0.1.jar` dan Fabric API di folder `mods`.
+Pasang Fabric Loader untuk 26.3, lalu taruh `arise-1.0.2.jar` dan Fabric API di folder `mods`.
 Untuk multiplayer, server dan setiap client memerlukan keduanya.
 
 ## Cara bermain
-1. Bunuh Zombie, Skeleton, atau Creeper dengan tanganmu sendiri (senjata atau panahmu).
+1. Bunuh mob yang didukung (lihat daftar di bawah) dengan tanganmu sendiri (senjata atau panahmu).
 2. Loot ditahan, dan hologram serta lingkaran bayangan muncul di tempat mob mati. XP tetap jatuh.
-3. Dekati (5 block), tekan **G**, lalu **BANGKITKAN**. Maksimal 3 percobaan, masing-masing 50%.
+3. Dekati (5 block), tekan **G**, lalu **BANGKITKAN**. Maksimal 3 percobaan; peluang 50% dan menurun seiring waktu.
 4. Gagal tiga kali: loot vanilla dijatuhkan. Berhasil: animasi lima tahap, lalu bayangan tersimpan.
 5. **R**: panggil semua bayangan, tekan lagi untuk menarik.
-6. **K**: buka Shadow Storage (K atau ESC untuk menutup).
+6. **K**: buka Shadow Preservation (K atau ESC untuk menutup).
 
-Kapasitas maksimal 6. Bayangan yang mati atau Creeper yang meledak pulih setelah 30 detik.
+Kapasitas maksimal 15. Bayangan yang mati atau Creeper yang meledak pulih setelah 30 detik.
 Bayangan tersimpan yang terluka pulih 1 HP tiap 2 detik.
 Peluang dan durasi diatur di `src/main/java/arisemod/config/AriseConfig.java`.
 

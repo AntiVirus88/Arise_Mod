@@ -33,7 +33,9 @@ import arisemod.data.AriseData;
 import arisemod.data.RitualRecord;
 import arisemod.data.ShadowRecord;
 import arisemod.data.ShadowState;
+import arisemod.data.ShadowType;
 import arisemod.network.AriseNetwork;
+import arisemod.ritual.ExtractionRules;
 
 /** Server-authoritative: summon, recall, pemulihan dan sinkronisasi. */
 public final class ShadowManager {
@@ -42,6 +44,45 @@ public final class ShadowManager {
 	private static final Map<UUID, Long> LAST_TOGGLE = new HashMap<>();
 	/** Sudah dibuat dan diberi posisi, tetapi belum masuk dunia (animasi summon). */
 	private static final Map<UUID, Mob> PENDING = new HashMap<>();
+
+	/** Berapa tick bayangan undead berada di bawah air. */
+	private static final Map<UUID, Integer> WET = new HashMap<>();
+
+	public static void select(ServerPlayer player, boolean all, UUID id, boolean selected) {
+		AriseData data = AriseData.get(player.level().getServer());
+		for (ShadowRecord record : data.shadows(player.getUUID())) {
+			if (all || record.id.equals(id)) record.selected = selected;
+		}
+		data.setDirty();
+		sync(player);
+	}
+
+	/** Melepaskan bayangan untuk selamanya, tanpa loot dan XP. */
+	public static void release(ServerPlayer player, UUID id) {
+		AriseData data = AriseData.get(player.level().getServer());
+		List<ShadowRecord> records = data.shadows(player.getUUID());
+		for (ShadowRecord record : records) {
+			if (!record.id.equals(id) || record.state == ShadowState.AWAKENING) continue;
+			if (record.state == ShadowState.ACTIVE) store(record, LIVE.remove(id));
+			PENDING.remove(id);
+			WET.remove(id);
+			records.remove(record);
+			data.setDirty();
+			sync(player);
+			return;
+		}
+	}
+
+	/** Zombie/husk berubah di air dan skeleton membeku di salju; tarik sebelum itu terjadi. */
+	private static boolean aboutToConvert(ShadowRecord record, Mob mob) {
+		boolean drowns = switch (record.type) {
+			case ZOMBIE, HUSK, ZOMBIE_VILLAGER -> true;
+			default -> false;
+		};
+		if (drowns && mob.isUnderWater()) return WET.merge(record.id, 1, Integer::sum) > 400;
+		WET.remove(record.id);
+		return record.type == ShadowType.SKELETON && mob.getTicksFrozen() > 100;
+	}
 
 	public static void toggle(ServerPlayer player) {
 		if (!player.isAlive() || player.isSpectator()) return;
@@ -76,7 +117,7 @@ public final class ShadowManager {
 		List<Vec3> taken = new ArrayList<>();
 		int waiting = 0;
 		for (ShadowRecord record : records) {
-			if (record.state != ShadowState.STORED) continue;
+			if (record.state != ShadowState.STORED || !record.selected) continue;
 			Mob mob = ShadowFactory.create(level, record, player.getUUID());
 			if (mob == null || !place(level, player, mob, taken)) {
 				waiting++;
@@ -126,7 +167,7 @@ public final class ShadowManager {
 	private static boolean place(ServerLevel level, ServerPlayer player, Mob mob, List<Vec3> taken) {
 		BlockPos center = player.blockPosition();
 		int start = level.getRandom().nextInt(16);
-		for (int radius = 2; radius <= 4; radius++) {
+		for (int radius = 2; radius <= 6; radius++) {
 			for (int step = 0; step < 16; step++) {
 				double angle = (start + step) * Math.PI / 8;
 				int x = center.getX() + (int) Math.round(Math.cos(angle) * radius);
@@ -253,6 +294,10 @@ public final class ShadowManager {
 						} else if (mob.level() != player.level()) {
 							store(record, LIVE.remove(record.id));
 							changed = true;
+						} else if (aboutToConvert(record, mob)) {
+							WET.remove(record.id);
+							store(record, LIVE.remove(record.id));
+							changed = true;
 						} else {
 							if (record.health != mob.getHealth()) {
 								record.health = mob.getHealth();
@@ -284,13 +329,14 @@ public final class ShadowManager {
 		MinecraftServer server = player.level().getServer();
 		AriseData data = AriseData.get(server);
 		List<AriseNetwork.ShadowView> shadows = data.shadows(owner).stream()
-				.map(r -> new AriseNetwork.ShadowView(r.type.name(), r.state.name(), r.health, r.maxHealth, r.timer))
+				.map(r -> new AriseNetwork.ShadowView(r.id, r.selected, r.type.name(), r.state.name(), r.health, r.maxHealth, r.timer))
 				.toList();
 		List<AriseNetwork.RitualView> rituals = new ArrayList<>();
 		for (RitualRecord r : data.rituals.values()) {
 			if (r.owner.equals(owner)) {
 				rituals.add(new AriseNetwork.RitualView(r.id, r.shadow.type.name(), r.shadow.baby, r.dimension,
-						r.pos.x, r.pos.y, r.pos.z, AriseConfig.MAX_ATTEMPTS - r.attemptsUsed));
+						r.pos.x, r.pos.y, r.pos.z, AriseConfig.MAX_ATTEMPTS - r.attemptsUsed,
+						Math.round(ExtractionRules.chanceAt(r.age) * 100)));
 			}
 		}
 		ServerPlayNetworking.send(player, new AriseNetwork.SyncPayload(shadows, rituals));
@@ -299,6 +345,7 @@ public final class ShadowManager {
 	public static void reset() {
 		LIVE.clear();
 		PENDING.clear();
+		WET.clear();
 		LAST_TOGGLE.clear();
 	}
 

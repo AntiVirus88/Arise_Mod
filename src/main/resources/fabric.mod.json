@@ -3,7 +3,7 @@
 	"id": "arise",
 	"version": "${version}",
 	"name": "Arise",
-	"description": "Bangkitkan Zombie, Skeleton, dan Creeper yang kamu kalahkan menjadi pasukan bayangan.",
+	"description": "Bangkitkan mob yang kamu kalahkan menjadi pasukan bayangan.",
 	"authors": [
 		"Arise"
 	],

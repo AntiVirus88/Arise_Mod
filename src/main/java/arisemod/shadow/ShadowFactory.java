@@ -4,11 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -29,12 +30,15 @@ public final class ShadowFactory {
 			EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD
 	};
 
-	/** Hanya tipe persis; husk, drowned, stray dan varian lain tidak termasuk. */
+	public static EntityType<?> entityType(ShadowType type) {
+		return BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(type.id));
+	}
+
+	/** Hanya tipe yang terdaftar di ShadowType; varian lain tidak termasuk. */
 	public static ShadowType typeOf(Mob mob) {
-		EntityType<?> type = mob.getType();
-		if (type == EntityTypes.ZOMBIE) return ShadowType.ZOMBIE;
-		if (type == EntityTypes.SKELETON) return ShadowType.SKELETON;
-		if (type == EntityTypes.CREEPER) return ShadowType.CREEPER;
+		for (ShadowType type : ShadowType.values()) {
+			if (mob.getType() == entityType(type)) return type;
+		}
 		return null;
 	}
 
@@ -49,12 +53,7 @@ public final class ShadowFactory {
 	}
 
 	public static Mob create(ServerLevel level, ShadowRecord record, UUID owner) {
-		Mob mob = switch (record.type) {
-			case ZOMBIE -> EntityTypes.ZOMBIE.create(level, EntitySpawnReason.MOB_SUMMONED);
-			case SKELETON -> EntityTypes.SKELETON.create(level, EntitySpawnReason.MOB_SUMMONED);
-			case CREEPER -> EntityTypes.CREEPER.create(level, EntitySpawnReason.MOB_SUMMONED);
-		};
-		if (mob == null) return null;
+		if (!(entityType(record.type).create(level, EntitySpawnReason.MOB_SUMMONED) instanceof Mob mob)) return null;
 
 		mob.setAttached(Arise.SHADOW_OWNER, owner.toString());
 		if (mob instanceof Zombie zombie) zombie.setBaby(record.baby);
@@ -63,8 +62,12 @@ public final class ShadowFactory {
 		for (int i = 0; i < SLOTS.length && i < record.equipment.size(); i++) {
 			mob.setItemSlot(SLOTS[i], record.equipment.get(i).copy());
 		}
-		if (record.type == ShadowType.SKELETON && mob.getMainHandItem().isEmpty()) {
-			mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+		if (mob.getMainHandItem().isEmpty()) {
+			if (record.type == ShadowType.SKELETON || record.type == ShadowType.STRAY) {
+				mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+			} else if (record.type == ShadowType.WITHER_SKELETON) {
+				mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
+			}
 		}
 
 		AttributeInstance maxHealth = mob.getAttribute(Attributes.MAX_HEALTH);

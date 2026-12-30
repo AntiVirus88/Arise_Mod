@@ -13,10 +13,10 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import arisemod.Arise;
 
 public final class AriseNetwork {
-	public record ShadowView(String type, String state, float health, float maxHealth, int timer) {
+	public record ShadowView(UUID id, boolean selected, String type, String state, float health, float maxHealth, int timer) {
 	}
 
-	public record RitualView(UUID id, String type, boolean baby, String dimension, double x, double y, double z, int attemptsLeft) {
+	public record RitualView(UUID id, String type, boolean baby, String dimension, double x, double y, double z, int attemptsLeft, int chancePercent) {
 	}
 
 	public record SyncPayload(List<ShadowView> shadows, List<RitualView> rituals) implements CustomPacketPayload {
@@ -24,6 +24,8 @@ public final class AriseNetwork {
 		public static final StreamCodec<RegistryFriendlyByteBuf, SyncPayload> CODEC = StreamCodec.of((buf, p) -> {
 			buf.writeVarInt(p.shadows.size());
 			for (ShadowView s : p.shadows) {
+				buf.writeUUID(s.id);
+				buf.writeBoolean(s.selected);
 				buf.writeUtf(s.type);
 				buf.writeUtf(s.state);
 				buf.writeFloat(s.health);
@@ -40,16 +42,17 @@ public final class AriseNetwork {
 				buf.writeDouble(r.y);
 				buf.writeDouble(r.z);
 				buf.writeVarInt(r.attemptsLeft);
+				buf.writeVarInt(r.chancePercent);
 			}
 		}, buf -> {
 			List<ShadowView> shadows = new ArrayList<>();
 			for (int i = buf.readVarInt(); i > 0; i--) {
-				shadows.add(new ShadowView(buf.readUtf(), buf.readUtf(), buf.readFloat(), buf.readFloat(), buf.readVarInt()));
+				shadows.add(new ShadowView(buf.readUUID(), buf.readBoolean(), buf.readUtf(), buf.readUtf(), buf.readFloat(), buf.readFloat(), buf.readVarInt()));
 			}
 			List<RitualView> rituals = new ArrayList<>();
 			for (int i = buf.readVarInt(); i > 0; i--) {
 				rituals.add(new RitualView(buf.readUUID(), buf.readUtf(), buf.readBoolean(), buf.readUtf(),
-						buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readVarInt()));
+						buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readVarInt(), buf.readVarInt()));
 			}
 			return new SyncPayload(shadows, rituals);
 		});
@@ -134,6 +137,32 @@ public final class AriseNetwork {
 		}
 	}
 
+	/** all = true mengubah seluruh bayangan; id diabaikan. */
+	public record SelectPayload(boolean all, UUID id, boolean selected) implements CustomPacketPayload {
+		public static final Type<SelectPayload> TYPE = new Type<>(Arise.id("select"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SelectPayload> CODEC = StreamCodec.of((buf, p) -> {
+			buf.writeBoolean(p.all);
+			buf.writeUUID(p.id);
+			buf.writeBoolean(p.selected);
+		}, buf -> new SelectPayload(buf.readBoolean(), buf.readUUID(), buf.readBoolean()));
+
+		@Override
+		public Type<SelectPayload> type() {
+			return TYPE;
+		}
+	}
+
+	public record ReleasePayload(UUID id) implements CustomPacketPayload {
+		public static final Type<ReleasePayload> TYPE = new Type<>(Arise.id("release"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, ReleasePayload> CODEC = StreamCodec.of(
+				(buf, p) -> buf.writeUUID(p.id), buf -> new ReleasePayload(buf.readUUID()));
+
+		@Override
+		public Type<ReleasePayload> type() {
+			return TYPE;
+		}
+	}
+
 	public record TogglePayload() implements CustomPacketPayload {
 		public static final Type<TogglePayload> TYPE = new Type<>(Arise.id("toggle"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, TogglePayload> CODEC = StreamCodec.of(
@@ -151,6 +180,8 @@ public final class AriseNetwork {
 		PayloadTypeRegistry.clientboundPlay().register(AwakeningPayload.TYPE, AwakeningPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SquadPayload.TYPE, SquadPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ExtractPayload.TYPE, ExtractPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SelectPayload.TYPE, SelectPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ReleasePayload.TYPE, ReleasePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TogglePayload.TYPE, TogglePayload.CODEC);
 	}
 

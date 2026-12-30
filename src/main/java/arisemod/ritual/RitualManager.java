@@ -2,8 +2,10 @@ package arisemod.ritual;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
@@ -53,8 +55,13 @@ public final class RitualManager {
 	/** @return false jika item ditahan untuk ritual yang sedang dibuat */
 	public static boolean allowItem(ItemEntity item) {
 		if (capture == null || item.level() != capture.victim().level()) return true;
-		capture.drops().add(item.getItem().copy());
+		if (!item.getItem().isEmpty()) capture.drops().add(item.getItem().copy());
 		return false;
+	}
+
+	/** Jaring pengaman: capture tidak pernah boleh bertahan melewati satu tick. */
+	public static void discardStaleCapture() {
+		capture = null;
 	}
 
 	public static void endCapture(LivingEntity victim, ServerLevel level) {
@@ -101,7 +108,8 @@ public final class RitualManager {
 			return;
 		}
 
-		ExtractionRules.Outcome outcome = ExtractionRules.resolve(ritual.attemptsUsed, level.getRandom().nextFloat());
+		ExtractionRules.Outcome outcome = ExtractionRules.resolve(ritual.attemptsUsed, level.getRandom().nextFloat(),
+				ExtractionRules.chanceAt(ritual.age));
 		ritual.attemptsUsed++;
 
 		if (outcome == ExtractionRules.Outcome.SUCCESS) {
@@ -162,16 +170,17 @@ public final class RitualManager {
 	/** Dipanggil sekali per detik: melepaskan loot ritual yang sudah terlalu lama. */
 	public static void tickExpiry(MinecraftServer server) {
 		AriseData data = AriseData.get(server);
+		Set<UUID> owners = new HashSet<>();
 		for (RitualRecord ritual : List.copyOf(data.rituals.values())) {
 			ServerLevel level = levelOf(server, ritual.dimension);
 			if (level == null || !level.isLoaded(BlockPos.containing(ritual.pos))) continue;
 			ritual.age += 20;
 			data.setDirty();
-			if (ritual.age >= AriseConfig.RITUAL_EXPIRY_TICKS) {
-				release(data, level, ritual);
-				ShadowManager.sync(server, ritual.owner);
-			}
+			owners.add(ritual.owner);
+			if (ritual.age >= AriseConfig.RITUAL_EXPIRY_TICKS) release(data, level, ritual);
 		}
+		// Peluang di panel berubah tiap detik.
+		owners.forEach(owner -> ShadowManager.sync(server, owner));
 	}
 
 	public static void reset() {

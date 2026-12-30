@@ -1,6 +1,7 @@
 package arisemod;
 
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,12 +51,18 @@ public class Arise implements ModInitializer {
 		ServerPlayNetworking.registerGlobalReceiver(AriseNetwork.TogglePayload.TYPE,
 				(payload, context) -> ShadowManager.toggle(context.player()));
 
+		ServerPlayNetworking.registerGlobalReceiver(AriseNetwork.SelectPayload.TYPE,
+				(payload, context) -> ShadowManager.select(context.player(), payload.all(), payload.id(), payload.selected()));
+		ServerPlayNetworking.registerGlobalReceiver(AriseNetwork.ReleasePayload.TYPE,
+				(payload, context) -> ShadowManager.release(context.player(), payload.id()));
+
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> AriseData.get(server).resetTransientStates());
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			ShadowManager.reset();
 			RitualManager.reset();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			RitualManager.discardStaleCapture();
 			ShadowManager.tick(server);
 			if (server.getTickCount() % 20 == 0) RitualManager.tickExpiry(server);
 		});
@@ -65,7 +72,9 @@ public class Arise implements ModInitializer {
 
 		ServerEntityEvents.ALLOW_LOAD.register((entity, level, reason, fromDisk) ->
 				!(entity instanceof ItemEntity item) || fromDisk || RitualManager.allowItem(item));
-		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> ShadowRules.allowDamage(entity, source.getEntity()));
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> ShadowRules.allowDamage(entity, source.getEntity())
+						// Air dan hujan tidak melukai bayangan (penting untuk Enderman dan Blaze).
+						&& !(source.is(DamageTypeTags.IS_DROWNING) && ShadowRules.isShadow(entity)));
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			ShadowManager.onDeath(entity);
 			if (entity instanceof ServerPlayer player) ShadowManager.recallAll(player.level().getServer(), player.getUUID());

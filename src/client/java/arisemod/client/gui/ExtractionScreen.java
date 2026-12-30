@@ -28,6 +28,7 @@ public class ExtractionScreen extends Screen {
 	private Button awaken;
 	private String mob = "ZOMBIE";
 	private int attempts = AriseConfig.MAX_ATTEMPTS;
+	private int chance;
 
 	public ExtractionScreen(UUID ritualId) {
 		super(Component.literal("ARISE"));
@@ -64,6 +65,7 @@ public class ExtractionScreen extends Screen {
 			if (ritual.id().equals(ritualId)) {
 				mob = ritual.type();
 				attempts = ritual.attemptsLeft();
+				chance = ritual.chancePercent();
 				open = true;
 			}
 		}
@@ -92,7 +94,7 @@ public class ExtractionScreen extends Screen {
 		Theme.box(g, centre - 12, top + 21, 24, 24, Theme.SURFACE_SLOT, frame);
 		g.item(Theme.icon(mob), centre - 8, top + 25);
 		g.centeredText(font, ShadowType.byName(mob).label, centre, top + 50, Theme.TEXT);
-		g.centeredText(font, "Percobaan " + attempts + "/" + AriseConfig.MAX_ATTEMPTS, centre, top + 63, Theme.TEXT_INFO);
+		g.centeredText(font, "Percobaan " + attempts + "/" + AriseConfig.MAX_ATTEMPTS + "   Peluang " + chance + "%", centre, top + 63, Theme.TEXT_INFO);
 		g.centeredText(font, "Kapasitas " + ClientState.shadows.size() + "/" + AriseConfig.MAX_SHADOWS, centre, top + 75, Theme.TEXT_MUTED);
 
 		AriseNetwork.ResultPayload result = sentAt > 0 ? ClientState.resultSince(sentAt) : null;
