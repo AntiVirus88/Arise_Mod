@@ -49,7 +49,7 @@ public final class AriseData extends SavedData {
 	public void resetTransientStates() {
 		for (List<ShadowRecord> list : shadows.values()) {
 			for (ShadowRecord record : list) {
-				if (record.state == ShadowState.ACTIVE || record.state == ShadowState.AWAKENING) {
+				if (record.state == ShadowState.ACTIVE || record.state == ShadowState.AWAKENING || record.state == ShadowState.SUMMONING) {
 					record.state = ShadowState.STORED;
 					record.timer = 0;
 				}

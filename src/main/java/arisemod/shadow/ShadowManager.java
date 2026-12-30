@@ -22,7 +22,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import arisemod.Arise;
@@ -38,6 +40,8 @@ public final class ShadowManager {
 	/** Entity aktif per id record. Tidak disimpan ke disk. */
 	private static final Map<UUID, Mob> LIVE = new HashMap<>();
 	private static final Map<UUID, Long> LAST_TOGGLE = new HashMap<>();
+	/** Sudah dibuat dan diberi posisi, tetapi belum masuk dunia (animasi summon). */
+	private static final Map<UUID, Mob> PENDING = new HashMap<>();
 
 	public static void toggle(ServerPlayer player) {
 		if (!player.isAlive() || player.isSpectator()) return;
@@ -49,8 +53,18 @@ public final class ShadowManager {
 
 		AriseData data = AriseData.get(level.getServer());
 		List<ShadowRecord> records = data.shadows(player.getUUID());
-		if (records.stream().anyMatch(r -> r.state == ShadowState.ACTIVE)) {
+		if (records.stream().anyMatch(r -> r.state == ShadowState.ACTIVE || r.state == ShadowState.SUMMONING)) {
+			List<AriseNetwork.Member> leaving = new ArrayList<>();
+			for (ShadowRecord record : records) {
+				Mob mob = record.state == ShadowState.ACTIVE ? LIVE.get(record.id)
+						: record.state == ShadowState.SUMMONING ? PENDING.get(record.id) : null;
+				// Yang masih SUMMONING belum terlihat, jadi cukup dibatalkan di client.
+				if (mob != null && record.state == ShadowState.ACTIVE && mob.isAlive() && mob.level() == level) {
+					leaving.add(member(record, mob));
+				}
+			}
 			recallAll(level.getServer(), player.getUUID());
+			broadcast(player, false, leaving);
 			return;
 		}
 		if (level.getDifficulty() == Difficulty.PEACEFUL) {
@@ -58,29 +72,58 @@ public final class ShadowManager {
 			return;
 		}
 
-		int summoned = 0;
+		List<AriseNetwork.Member> arriving = new ArrayList<>();
+		List<Vec3> taken = new ArrayList<>();
 		int waiting = 0;
 		for (ShadowRecord record : records) {
 			if (record.state != ShadowState.STORED) continue;
 			Mob mob = ShadowFactory.create(level, record, player.getUUID());
-			if (mob == null || !place(level, player, mob) || !level.addFreshEntity(mob)) {
+			if (mob == null || !place(level, player, mob, taken)) {
 				waiting++;
 				continue;
 			}
-			record.state = ShadowState.ACTIVE;
-			LIVE.put(record.id, mob);
-			level.sendParticles(ParticleTypes.PORTAL, mob.getX(), mob.getY() + 0.8, mob.getZ(), 20, 0.3, 0.6, 0.3, 0.1);
-			summoned++;
+			record.state = ShadowState.SUMMONING;
+			record.timer = AriseConfig.SUMMON_TICKS;
+			PENDING.put(record.id, mob);
+			taken.add(mob.position());
+			arriving.add(member(record, mob));
 		}
-		if (summoned == 0 || waiting > 0) {
+		if (arriving.isEmpty() || waiting > 0) {
 			player.sendOverlayMessage(Component.translatable(waiting > 0 ? "message.arise.no_space" : "message.arise.none"));
 		}
+		broadcast(player, true, arriving);
 		data.setDirty();
 		sync(level.getServer(), player.getUUID());
 	}
 
+	private static AriseNetwork.Member member(ShadowRecord record, Mob mob) {
+		return new AriseNetwork.Member(record.type.name(), record.baby, mob.getX(), mob.getY(), mob.getZ());
+	}
+
+	private static void broadcast(ServerPlayer player, boolean summon, List<AriseNetwork.Member> members) {
+		var payload = new AriseNetwork.SquadPayload(summon, player.getId(), members);
+		for (ServerPlayer viewer : PlayerLookup.around(player.level(), player.position(), 48.0)) {
+			ServerPlayNetworking.send(viewer, payload);
+		}
+	}
+
+	/** Akhir animasi summon: masukkan mob ke dunia. */
+	private static void arrive(ServerPlayer player, ShadowRecord record) {
+		Mob mob = PENDING.remove(record.id);
+		record.state = ShadowState.STORED;
+		record.timer = 0;
+		if (mob == null || mob.level() != player.level()) return;
+		ServerLevel level = player.level();
+		// Block bisa berubah selama animasi; cari tempat lain bila perlu.
+		if (!level.noCollision(mob) && !place(level, player, mob, List.of())) return;
+		if (!level.addFreshEntity(mob)) return;
+		record.state = ShadowState.ACTIVE;
+		LIVE.put(record.id, mob);
+		level.sendParticles(ParticleTypes.PORTAL, mob.getX(), mob.getY() + 0.8, mob.getZ(), 20, 0.3, 0.6, 0.3, 0.1);
+	}
+
 	/** Mencari tempat berdiri yang aman di sekitar pemain. */
-	private static boolean place(ServerLevel level, ServerPlayer player, Mob mob) {
+	private static boolean place(ServerLevel level, ServerPlayer player, Mob mob, List<Vec3> taken) {
 		BlockPos center = player.blockPosition();
 		int start = level.getRandom().nextInt(16);
 		for (int radius = 2; radius <= 4; radius++) {
@@ -94,7 +137,7 @@ public final class ShadowManager {
 					if (!level.getFluidState(pos).isEmpty() || !level.getFluidState(pos.above()).isEmpty()) continue;
 					if (level.getBlockState(pos).is(BlockTags.FIRE)) continue;
 					mob.snapTo(x + 0.5, pos.getY(), z + 0.5, player.getYRot(), 0.0F);
-					if (level.noCollision(mob)) return true;
+					if (level.noCollision(mob) && taken.stream().allMatch(t -> t.distanceToSqr(mob.position()) > 1.4)) return true;
 				}
 			}
 		}
@@ -110,6 +153,11 @@ public final class ShadowManager {
 		AriseData data = AriseData.get(server);
 		for (ShadowRecord record : data.shadows(owner)) {
 			if (record.state == ShadowState.ACTIVE) store(record, LIVE.remove(record.id));
+			if (record.state == ShadowState.SUMMONING) {
+				PENDING.remove(record.id);
+				record.state = ShadowState.STORED;
+				record.timer = 0;
+			}
 		}
 		data.setDirty();
 		sync(server, owner);
@@ -184,6 +232,12 @@ public final class ShadowManager {
 							changed = true;
 						}
 					}
+					case SUMMONING -> {
+						if (--record.timer <= 0) {
+							arrive(player, record);
+							changed = true;
+						}
+					}
 					case STORED -> {
 						if (server.getTickCount() % 40 == 0 && record.health < record.maxHealth) {
 							record.health = Math.min(record.maxHealth, record.health + 1);
@@ -206,7 +260,7 @@ public final class ShadowManager {
 							}
 							if (second && mob.distanceTo(player) > AriseConfig.LEASH_DISTANCE && player.onGround()) {
 								double x = mob.getX(), y = mob.getY(), z = mob.getZ();
-								if (!place(player.level(), player, mob)) mob.snapTo(x, y, z, mob.getYRot(), mob.getXRot());
+								if (!place(player.level(), player, mob, List.of())) mob.snapTo(x, y, z, mob.getYRot(), mob.getXRot());
 							}
 						}
 					}
@@ -244,6 +298,7 @@ public final class ShadowManager {
 
 	public static void reset() {
 		LIVE.clear();
+		PENDING.clear();
 		LAST_TOGGLE.clear();
 	}
 

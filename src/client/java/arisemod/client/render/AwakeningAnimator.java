@@ -75,7 +75,7 @@ public final class AwakeningAnimator {
 		GhostRegistry.TINTS.clear();
 	}
 
-	private static Mob spawn(ClientLevel level, String type, boolean baby, Vec3 pos, int tint) {
+	static Mob spawn(ClientLevel level, String type, boolean baby, Vec3 pos, int tint) {
 		Mob mob = switch (type) {
 			case "SKELETON" -> EntityTypes.SKELETON.create(level, EntitySpawnReason.TRIGGERED);
 			case "CREEPER" -> EntityTypes.CREEPER.create(level, EntitySpawnReason.TRIGGERED);
@@ -93,7 +93,7 @@ public final class AwakeningAnimator {
 		return mob;
 	}
 
-	private static void remove(Mob mob) {
+	static void remove(Mob mob) {
 		if (mob == null) return;
 		GhostRegistry.TINTS.remove(mob.getId());
 		if (mob.level() instanceof ClientLevel level) level.removeEntity(mob.getId(), Entity.RemovalReason.DISCARDED);
@@ -165,11 +165,11 @@ public final class AwakeningAnimator {
 		}
 	}
 
-	private static float ease(float x) {
+	static float ease(float x) {
 		return x * x * (3 - 2 * x);
 	}
 
-	private static void particles(ClientLevel level, Vec3 at, int count, double speed) {
+	static void particles(ClientLevel level, Vec3 at, int count, double speed) {
 		var random = level.getRandom();
 		for (int i = 0; i < count; i++) {
 			level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, at.x + random.nextDouble() - 0.5, at.y + 0.1,
@@ -214,7 +214,7 @@ public final class AwakeningAnimator {
 	}
 
 	/** Cakram hitam pekat dengan cincin ungu, sedikit di atas permukaan. */
-	private static void circle(LevelRenderContext context, Vec3 at, float radius) {
+	static void circle(LevelRenderContext context, Vec3 at, float radius) {
 		if (radius <= 0) return;
 		PoseStack pose = context.poseStack();
 		pose.pushPose();

@@ -36,8 +36,8 @@ public class ShadowStorageScreen extends Screen {
 		top = (height - HEIGHT) / 2;
 		for (int i = 0; i < slots.length; i++) {
 			int index = i;
-			// Button vanilla memberi navigasi keyboard; tampilannya ditimpa di atasnya.
-			slots[i] = addRenderableWidget(Button.builder(Component.literal("Slot " + (i + 1)), b -> selected = index)
+			// addWidget: klik dan keyboard tetap jalan, tanpa gambar tombol vanilla.
+			slots[i] = addWidget(Button.builder(Component.literal("Slot " + (i + 1)), b -> selected = index)
 					.bounds(slotX(i), slotY(i), SLOT_W, SLOT_H).build());
 		}
 	}
@@ -52,8 +52,8 @@ public class ShadowStorageScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		Theme.panel(g, left, top, WIDTH, HEIGHT);
 		super.extractRenderState(g, mouseX, mouseY, a);
+		Theme.panel(g, left, top, WIDTH, HEIGHT);
 
 		List<AriseNetwork.ShadowView> shadows = ClientState.shadows;
 		long active = shadows.stream().filter(s -> s.state().equals(ShadowState.ACTIVE.name())).count();
@@ -66,7 +66,8 @@ public class ShadowStorageScreen extends Screen {
 		g.text(font, summoned, left + WIDTH - Theme.SPACE_M - font.width(summoned), top + 23, Theme.TEXT_INFO);
 
 		for (int i = 0; i < slots.length; i++) {
-			drawSlot(g, i, i < shadows.size() ? shadows.get(i) : null);
+			boolean hovered = mouseX >= slotX(i) && mouseX < slotX(i) + SLOT_W && mouseY >= slotY(i) && mouseY < slotY(i) + SLOT_H;
+			drawSlot(g, i, i < shadows.size() ? shadows.get(i) : null, hovered || slots[i].isFocused());
 		}
 
 		int detailY = slotY(3) + SLOT_H + Theme.SPACE_M;
@@ -84,10 +85,9 @@ public class ShadowStorageScreen extends Screen {
 		g.centeredText(font, hint, left + WIDTH / 2, top + HEIGHT - 12, Theme.TEXT_INFO);
 	}
 
-	private void drawSlot(GuiGraphicsExtractor g, int i, AriseNetwork.ShadowView shadow) {
+	private void drawSlot(GuiGraphicsExtractor g, int i, AriseNetwork.ShadowView shadow, boolean highlighted) {
 		int x = slotX(i);
 		int y = slotY(i);
-		boolean highlighted = slots[i].isHoveredOrFocused();
 		Theme.box(g, x, y, SLOT_W, SLOT_H, i == selected ? Theme.SURFACE_SELECTED : Theme.SURFACE_SLOT,
 				highlighted ? Theme.TEXT : i == selected ? Theme.ACCENT : Theme.BORDER);
 		if (shadow == null) {
@@ -107,7 +107,7 @@ public class ShadowStorageScreen extends Screen {
 		return switch (ShadowState.byName(state)) {
 			case ACTIVE -> Theme.SUCCESS;
 			case RECOVERING -> Theme.DANGER;
-			case AWAKENING -> Theme.ACCENT;
+			case AWAKENING, SUMMONING -> Theme.ACCENT;
 			case STORED -> Theme.TEXT_MUTED;
 		};
 	}

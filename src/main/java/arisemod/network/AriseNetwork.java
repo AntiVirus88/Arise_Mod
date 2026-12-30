@@ -90,6 +90,39 @@ public final class AriseNetwork {
 		}
 	}
 
+	public record Member(String mob, boolean baby, double x, double y, double z) {
+	}
+
+	/** Animasi summon (summon = true) atau recall seluruh pasukan. */
+	public record SquadPayload(boolean summon, int ownerId, List<Member> members) implements CustomPacketPayload {
+		public static final Type<SquadPayload> TYPE = new Type<>(Arise.id("squad"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SquadPayload> CODEC = StreamCodec.of((buf, p) -> {
+			buf.writeBoolean(p.summon);
+			buf.writeVarInt(p.ownerId);
+			buf.writeVarInt(p.members.size());
+			for (Member m : p.members) {
+				buf.writeUtf(m.mob);
+				buf.writeBoolean(m.baby);
+				buf.writeDouble(m.x);
+				buf.writeDouble(m.y);
+				buf.writeDouble(m.z);
+			}
+		}, buf -> {
+			boolean summon = buf.readBoolean();
+			int ownerId = buf.readVarInt();
+			List<Member> members = new ArrayList<>();
+			for (int i = buf.readVarInt(); i > 0; i--) {
+				members.add(new Member(buf.readUtf(), buf.readBoolean(), buf.readDouble(), buf.readDouble(), buf.readDouble()));
+			}
+			return new SquadPayload(summon, ownerId, members);
+		});
+
+		@Override
+		public Type<SquadPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public record ExtractPayload(UUID ritualId) implements CustomPacketPayload {
 		public static final Type<ExtractPayload> TYPE = new Type<>(Arise.id("extract"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, ExtractPayload> CODEC = StreamCodec.of(
@@ -116,6 +149,7 @@ public final class AriseNetwork {
 		PayloadTypeRegistry.clientboundPlay().register(SyncPayload.TYPE, SyncPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ResultPayload.TYPE, ResultPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(AwakeningPayload.TYPE, AwakeningPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SquadPayload.TYPE, SquadPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ExtractPayload.TYPE, ExtractPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TogglePayload.TYPE, TogglePayload.CODEC);
 	}

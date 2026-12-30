@@ -1,4 +1,4 @@
-# Arise 1.0.0 (Prototype)
+# Arise 1.0.1 (Prototype)
 
 Kalahkan Zombie, Skeleton, atau Creeper, lalu bangkitkan sebagai pasukan bayangan.
 
@@ -10,23 +10,18 @@ Kalahkan Zombie, Skeleton, atau Creeper, lalu bangkitkan sebagai pasukan bayanga
 | Fabric API | 0.170.0+26.3 |
 | Java | 25 |
 
-## Status build (baca dulu)
-Source ini **belum pernah dikompilasi terhadap Minecraft**, jadi `arise-1.0.0.jar` belum ada.
-Lingkungan pengembangannya tidak bisa mengakses server Mojang, Fabric, dan Gradle.
-
-Yang sudah diperiksa:
-- Parse sintaks Java 25: 29 file, 0 error.
-- `tools/RulesTest.java`: 10 assertion aturan percobaan dan kapasitas lulus.
-- Sebagian nama API dicocokkan dengan sumber Fabric API cabang 26.3 dan patch NeoForge 26.3; sisanya dari pengetahuan umum API.
-
-Error kompilasi masih mungkin muncul.
+## Perubahan 1.0.1
+- Panel semi-transparan dengan tema biru (gelap ke terang).
+- Jeda 0,8 detik di panel ekstraksi sebelum hasil keluar.
+- Animasi summon (lingkaran di pemain, lalu bayangan naik dari tanah) dan recall (turun, lalu kembali ke pemain).
+- Shadow baru aktif setelah animasi summon selesai (1,8 detik). R saat animasi membatalkan summon.
 
 ## Membangun jar
 **Di komputer sendiri** (JDK 25, internet):
 
     ./gradlew build          (Windows: gradlew.bat build)
 
-Hasil: `build/libs/arise-1.0.0.jar` (jangan pakai `-sources.jar`).
+Hasil: `build/libs/arise-1.0.1.jar` (jangan pakai `-sources.jar`).
 
 **Lewat GitHub** (tanpa memasang JDK): unggah isi folder ini ke repository baru, buka tab *Actions*,
 tunggu workflow `build`, lalu unduh *Artifacts*.
@@ -34,7 +29,7 @@ tunggu workflow `build`, lalu unduh *Artifacts*.
 Kalau gagal, kirim log error lengkapnya.
 
 ## Instalasi
-Pasang Fabric Loader untuk 26.3, lalu taruh `arise-1.0.0.jar` dan Fabric API di folder `mods`.
+Pasang Fabric Loader untuk 26.3, lalu taruh `arise-1.0.1.jar` dan Fabric API di folder `mods`.
 Untuk multiplayer, server dan setiap client memerlukan keduanya.
 
 ## Cara bermain

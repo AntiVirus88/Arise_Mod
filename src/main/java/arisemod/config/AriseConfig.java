@@ -22,6 +22,16 @@ public final class AriseConfig {
 	public static final int MOVE_END = 150;
 	public static final int AWAKENING_TICKS = 170;
 
+	// Summon: lingkaran di pemain, menyebar, lalu bayangan naik (tick kumulatif).
+	public static final int SUMMON_OPEN_END = 10;
+	public static final int SUMMON_SPREAD_END = 18;
+	public static final int SUMMON_TICKS = 36;
+	// Recall: bayangan turun, lalu lingkarannya kembali ke pemain.
+	public static final int RECALL_SINK_END = 14;
+	public static final int RECALL_TICKS = 32;
+	/** Jeda tegang di panel sebelum percobaan ekstraksi dikirim ke server. */
+	public static final int EXTRACTION_WAIT_MS = 800;
+
 	private AriseConfig() {
 	}
 }

@@ -1,7 +1,7 @@
 package arisemod.data;
 
 public enum ShadowState {
-	STORED("Tersimpan"), ACTIVE("Aktif"), RECOVERING("Pemulihan"), AWAKENING("Bangkit");
+	STORED("Tersimpan"), ACTIVE("Aktif"), RECOVERING("Pemulihan"), AWAKENING("Bangkit"), SUMMONING("Muncul");
 
 	public final String label;
 

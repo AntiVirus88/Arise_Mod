@@ -20,9 +20,9 @@ public final class ClientState {
 		resultAt = System.currentTimeMillis();
 	}
 
-	/** Hasil percobaan terakhir, hanya selama 2,5 detik. */
-	public static AriseNetwork.ResultPayload recentResult() {
-		return result != null && System.currentTimeMillis() - resultAt < 2500 ? result : null;
+	/** Hasil yang tiba sejak waktu tertentu, supaya hasil lama tidak ikut tampil. */
+	public static AriseNetwork.ResultPayload resultSince(long time) {
+		return result != null && resultAt >= time ? result : null;
 	}
 
 	public static AriseNetwork.RitualView nearestRitual() {

@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import arisemod.client.gui.ExtractionHud;
 import arisemod.client.keybind.AriseKeys;
 import arisemod.client.render.AwakeningAnimator;
+import arisemod.client.render.SquadAnimator;
 import arisemod.network.AriseNetwork;
 
 public class AriseClient implements ClientModInitializer {
@@ -15,6 +16,9 @@ public class AriseClient implements ClientModInitializer {
 		AriseKeys.register();
 		ExtractionHud.register();
 		AwakeningAnimator.register();
+		SquadAnimator.register();
+		ClientPlayNetworking.registerGlobalReceiver(AriseNetwork.SquadPayload.TYPE,
+				(payload, context) -> SquadAnimator.start(payload));
 
 		ClientPlayNetworking.registerGlobalReceiver(AriseNetwork.SyncPayload.TYPE, (payload, context) -> {
 			ClientState.shadows = payload.shadows();
@@ -26,6 +30,7 @@ public class AriseClient implements ClientModInitializer {
 				(payload, context) -> AwakeningAnimator.start(payload));
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> {
 			client.execute(() -> {
+				SquadAnimator.clear();
 				AwakeningAnimator.clear();
 				ClientState.clear();
 			});

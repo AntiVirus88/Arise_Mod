@@ -6,41 +6,65 @@ import net.minecraft.world.item.Items;
 
 /** Design token GUI Arise. Screen dan HUD hanya memakai nilai dari sini. */
 public final class Theme {
-	// Global: palet
-	private static final int INK_900 = 0xF20B0913;
-	private static final int INK_800 = 0xFF15121F;
-	private static final int INK_700 = 0xFF221D33;
-	private static final int VIOLET_500 = 0xFF9B6BFF;
-	private static final int VIOLET_800 = 0xFF453072;
-	private static final int INDIGO_300 = 0xFF9FB0FF;
-	private static final int WHITE = 0xFFECE9FF;
-	private static final int GREY = 0xFFA7A0C8;
+	// Global: palet biru, gelap ke terang
+	private static final int NAVY_950 = 0xD0060F22;
+	private static final int NAVY_800 = 0xD0122A50;
+	private static final int NAVY_700 = 0xA0102446;
+	private static final int BLUE_700 = 0xC81C4580;
+	private static final int BLUE_600 = 0xFF2F63A8;
+	private static final int BLUE_400 = 0xFF8CCCFF;
+	private static final int BLUE_200 = 0xFFA8DCFF;
+	private static final int BLUE_100 = 0xFFC3D6F0;
+	private static final int WHITE = 0xFFF0F7FF;
 
 	// Semantik
-	public static final int SURFACE_PANEL = INK_900;
-	public static final int SURFACE_SLOT = INK_800;
-	public static final int SURFACE_SELECTED = INK_700;
-	public static final int BORDER = VIOLET_800;
-	public static final int ACCENT = VIOLET_500;
+	public static final int SURFACE_PANEL_TOP = NAVY_800;
+	public static final int SURFACE_PANEL_BOTTOM = NAVY_950;
+	public static final int SURFACE_SLOT = NAVY_700;
+	public static final int SURFACE_SELECTED = BLUE_700;
+	public static final int BORDER = BLUE_600;
+	public static final int ACCENT = BLUE_400;
 	public static final int TEXT = WHITE;
-	public static final int TEXT_MUTED = GREY;
-	public static final int TEXT_INFO = INDIGO_300;
-	public static final int SUCCESS = 0xFF8DF0B8;
-	public static final int DANGER = 0xFFFF8F9C;
-	public static final int SCRIM = 0x66000000;
+	public static final int TEXT_MUTED = BLUE_100;
+	public static final int TEXT_INFO = BLUE_200;
+	public static final int SUCCESS = 0xFF9DF5C4;
+	public static final int DANGER = 0xFFFFADB6;
 
 	public static final int SPACE_S = 4;
 	public static final int SPACE_M = 8;
 
-	/** Panel dengan satu garis cahaya ungu di tepi atas. */
+	/** Panel semi-transparan: gradasi biru terang di atas ke gelap di bawah. */
 	public static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-		box(g, x, y, w, h, SURFACE_PANEL, BORDER);
+		int bands = 16;
+		for (int i = 0; i < bands; i++) {
+			g.fill(x + 1, y + 1 + (h - 2) * i / bands, x + w - 1, y + 1 + (h - 2) * (i + 1) / bands,
+					mix(SURFACE_PANEL_TOP, SURFACE_PANEL_BOTTOM, i / (float) (bands - 1)));
+		}
+		outline(g, x, y, w, h, BORDER);
 		g.fill(x + 1, y + 1, x + w - 1, y + 2, ACCENT);
 	}
 
+	/** Kotak berisi warna transparan; garis tepi tidak menimpa isinya. */
 	public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int border) {
-		g.fill(x, y, x + w, y + h, border);
 		g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
+		outline(g, x, y, w, h, border);
+	}
+
+	private static void outline(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
+		g.fill(x, y, x + w, y + 1, color);
+		g.fill(x, y + h - 1, x + w, y + h, color);
+		g.fill(x, y + 1, x + 1, y + h - 1, color);
+		g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
+	}
+
+	private static int mix(int from, int to, float t) {
+		int out = 0;
+		for (int shift = 0; shift < 32; shift += 8) {
+			int a = from >>> shift & 0xFF;
+			int b = to >>> shift & 0xFF;
+			out |= Math.round(a + (b - a) * t) << shift;
+		}
+		return out;
 	}
 
 	/** Ikon memakai kepala mob vanilla. */
