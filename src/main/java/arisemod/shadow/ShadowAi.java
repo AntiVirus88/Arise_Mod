@@ -22,21 +22,23 @@ import net.minecraft.world.entity.player.Player;
 /** Mengganti AI permusuhan vanilla dengan AI pengawal. */
 public final class ShadowAi {
 	public static void install(Mob mob, UUID owner) {
-		mob.goalSelector.removeAllGoals(goal -> true);
-		mob.targetSelector.removeAllGoals(goal -> true);
+		var goals = ((arisemod.mixin.MobGoalsAccessor) mob).arise$goalSelector();
+		var targets = ((arisemod.mixin.MobGoalsAccessor) mob).arise$targetSelector();
+		goals.removeAllGoals(goal -> true);
+		targets.removeAllGoals(goal -> true);
 
-		mob.goalSelector.addGoal(0, new FloatGoal(mob));
+		goals.addGoal(0, new FloatGoal(mob));
 		if (mob instanceof Creeper creeper) {
-			mob.goalSelector.addGoal(1, new SwellGoal(creeper));
+			goals.addGoal(1, new SwellGoal(creeper));
 		}
 		if (mob instanceof Skeleton skeleton) {
-			mob.goalSelector.addGoal(2, new RangedBowAttackGoal<>(skeleton, 1.1, 20, 15.0F));
+			goals.addGoal(2, new RangedBowAttackGoal<>(skeleton, 1.1, 20, 15.0F));
 		} else if (mob instanceof PathfinderMob walker) {
-			mob.goalSelector.addGoal(2, new MeleeAttackGoal(walker, 1.2, true));
+			goals.addGoal(2, new MeleeAttackGoal(walker, 1.2, true));
 		}
-		mob.goalSelector.addGoal(4, new FollowOwner(mob, owner));
-		mob.goalSelector.addGoal(6, new LookAtPlayerGoal(mob, Player.class, 8.0F));
-		mob.targetSelector.addGoal(1, new DefendOwner(mob, owner));
+		goals.addGoal(4, new FollowOwner(mob, owner));
+		goals.addGoal(6, new LookAtPlayerGoal(mob, Player.class, 8.0F));
+		targets.addGoal(1, new DefendOwner(mob, owner));
 	}
 
 	private static ServerPlayer owner(Mob mob, UUID owner) {
