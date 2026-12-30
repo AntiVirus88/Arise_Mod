@@ -82,7 +82,7 @@ Tidak satu pun sudah diuji di game. Gunakan salinan world.
 - [x] Model bayangan tampak gelap (mixin kosmetik; jika tidak, game tetap jalan)
 - [x] R memanggil dan menarik; K membuka storage
 - [x] Kapasitas berhenti di 6/6
-- [ ] Data bertahan setelah keluar-masuk; tidak ada loot atau entity ganda
+- [x] Data bertahan setelah keluar-masuk; tidak ada loot atau entity ganda
 - [x] Creeper bayangan tidak merusak block
 - [ ] Menghapus mod dari salinan world tidak merusaknya
 - [ ] Multiplayer: pemain lain tidak bisa memakai ritualmu
