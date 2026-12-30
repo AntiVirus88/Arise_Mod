@@ -75,14 +75,14 @@ Peluang dan durasi diatur di `src/main/java/arisemod/config/AriseConfig.java`.
 ## Checklist pengujian di dalam game
 Tidak satu pun sudah diuji di game. Gunakan salinan world.
 
-- [ ] Mod termuat di 26.3
-- [ ] Panel muncul untuk Zombie, Skeleton, Creeper
-- [ ] Gagal mengurangi kesempatan; 3x gagal menjatuhkan loot satu kali
-- [ ] Berhasil: kelima tahap animasi berjalan dan bayangan tersimpan
-- [ ] Model bayangan tampak gelap (mixin kosmetik; jika tidak, game tetap jalan)
-- [ ] R memanggil dan menarik; K membuka storage
-- [ ] Kapasitas berhenti di 6/6
+- [x] Mod termuat di 26.3
+- [x] Panel muncul untuk Zombie, Skeleton, Creeper
+- [x] Gagal mengurangi kesempatan; 3x gagal menjatuhkan loot satu kali
+- [x] Berhasil: kelima tahap animasi berjalan dan bayangan tersimpan
+- [x] Model bayangan tampak gelap (mixin kosmetik; jika tidak, game tetap jalan)
+- [x] R memanggil dan menarik; K membuka storage
+- [x] Kapasitas berhenti di 6/6
 - [ ] Data bertahan setelah keluar-masuk; tidak ada loot atau entity ganda
-- [ ] Creeper bayangan tidak merusak block
+- [x] Creeper bayangan tidak merusak block
 - [ ] Menghapus mod dari salinan world tidak merusaknya
 - [ ] Multiplayer: pemain lain tidak bisa memakai ritualmu
