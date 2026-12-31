@@ -1,6 +1,8 @@
 package arisemod.client.gui;
 
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -68,6 +70,14 @@ public final class Theme {
 			out |= Math.round(a + (b - a) * t) << shift;
 		}
 		return out;
+	}
+
+	/** Tombol bertema; {@code button} hanya menangani klik dan fokus. */
+	public static void button(GuiGraphicsExtractor g, Font font, Button button, String label, int color, int mouseX, int mouseY) {
+		int x = button.getX(), y = button.getY(), w = button.getWidth(), h = button.getHeight();
+		boolean lit = button.active && (button.isMouseOver(mouseX, mouseY) || button.isFocused());
+		box(g, x, y, w, h, lit ? SURFACE_SELECTED : SURFACE_SLOT, lit ? TEXT : BORDER);
+		g.centeredText(font, label, x + w / 2, y + (h - 8) / 2, button.active ? color : TEXT_MUTED);
 	}
 
 	/** Ikon memakai kepala mob atau spawn egg vanilla. */

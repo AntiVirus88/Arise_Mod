@@ -1,4 +1,4 @@
-import arisemod.ritual.ExtractionRules; import arisemod.ritual.ExtractionRules.Outcome; import arisemod.config.AriseConfig;
+import arisemod.ritual.ExtractionRules; import arisemod.shadow.Formation; import arisemod.ritual.ExtractionRules.Outcome; import arisemod.config.AriseConfig;
 public class RulesTest { static int n; static void ok(boolean b){ n++; if(!b) throw new AssertionError("#"+n); }
  public static void main(String[] a){
   ok(ExtractionRules.resolve(0,0.49f,0.5f)==Outcome.SUCCESS); ok(ExtractionRules.resolve(0,0.5f,0.5f)==Outcome.RETRY);
@@ -12,4 +12,7 @@ public class RulesTest { static int n; static void ok(boolean b){ n++; if(!b) th
   for(int i=0;i<total;i++) for(int u=0;u<3;u++){ var o=ExtractionRules.resolve(u,r.nextFloat(),0.5f); if(o==Outcome.SUCCESS){win++;break;} if(o==Outcome.EXHAUSTED)break; }
   ok(Math.abs(win/(double)total-0.875)<0.005);
   ok(AriseConfig.EMERGE_END<AriseConfig.HOLD_END && AriseConfig.DESCEND_END<AriseConfig.TRANSFORM_END && AriseConfig.MOVE_END<AriseConfig.AWAKENING_TICKS);
+  for(int count=1;count<=15;count++){ var seen=new java.util.ArrayList<double[]>();
+   for(int i=0;i<count;i++){ double[] o=Formation.preferred(i,count,137.0); double rad=Math.hypot(o[0],o[1]);
+    ok(rad>=2.0-1e-9 && rad<=4.0+1e-9); for(double[] q:seen) ok(Math.hypot(o[0]-q[0],o[1]-q[1])>1.0); seen.add(o); } }
   System.out.println("lulus "+n+" assertion, peluang total="+win/(double)total); }}

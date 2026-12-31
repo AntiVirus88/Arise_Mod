@@ -79,7 +79,7 @@ public final class ShadowFactory {
 		mob.setPersistenceRequired();
 		mob.setCanPickUpLoot(false);
 		mob.setCustomName(Component.literal("Shadow " + record.type.label));
-		ShadowAi.install(mob, owner);
+		ShadowAi.install(mob, owner, record);
 		return mob;
 	}
 
