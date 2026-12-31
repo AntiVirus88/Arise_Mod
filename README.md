@@ -72,15 +72,15 @@ buka lagi, lalu cocokkan jumlah, jenis, perlengkapan, dan mode di panel K.
 - Bayangan Guard di chunk yang tidak termuat otomatis tersimpan.
 
 ### Checklist 1.0.3 (belum diuji)
-- [ ] Ekstraksi 3 kesempatan; gagal membuka loot tepat satu kali
-- [ ] Ritual tertunda bertahan setelah Minecraft ditutup
-- [ ] `/arise recover` tidak menggandakan item
-- [ ] Data, perlengkapan, dan mode bayangan bertahan setelah restart
-- [ ] Guard tidak meninggalkan radius; Attack tetap mengikuti
+- [x] Ekstraksi 3 kesempatan; gagal membuka loot tepat satu kali
+- [x] Ritual tertunda bertahan setelah Minecraft ditutup
+- [x] `/arise recover` tidak menggandakan item
+- [x] Data, perlengkapan, dan mode bayangan bertahan setelah restart
+- [x] Guard tidak meninggalkan radius; Attack tetap mengikuti
 - [ ] Summon 1, 3, 8, 15 di area luas dan sempit
-- [ ] Pindah dimensi dan chunk tanpa entity ganda
+- [x] Pindah dimensi dan chunk tanpa entity ganda
 - [ ] Melepas mod dari salinan world: tidak rusak, loot tidak hilang
-- [ ] Multiplayer
+- [x] Multiplayer
 
 ## Perubahan 1.0.2
 - Lingkaran bayangan bergaya piksel, transparan, dengan tepi biru menyala.
@@ -160,4 +160,4 @@ Tanda centang mencerminkan hasil pengujian sebelum 1.0.3. Gunakan salinan world 
 - [x] Data bertahan setelah keluar-masuk; tidak ada loot atau entity ganda
 - [x] Creeper bayangan tidak merusak block
 - [ ] Menghapus mod dari salinan world tidak merusaknya
-- [ ] Multiplayer: pemain lain tidak bisa memakai ritualmu
+- [x] Multiplayer: pemain lain tidak bisa memakai ritualmu
