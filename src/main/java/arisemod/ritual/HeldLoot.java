@@ -30,7 +30,7 @@ public final class HeldLoot {
 		item.setAttached(Arise.HELD_LOOT, ritual.toString());
 		item.setPickUpDelay(LOCK_TICKS);
 		item.setUnlimitedLifetime();
-		item.setInvulnerable(true);
+		item.setPermanentlyInvulnerable(true);
 	}
 
 	public static void onLoad(Entity entity) {
@@ -76,7 +76,7 @@ public final class HeldLoot {
 	private static void free(ItemEntity item) {
 		if (!(item.level() instanceof ServerLevel level) || item.getItem().isEmpty()) return;
 		ItemEntity fresh = new ItemEntity(level, item.getX(), item.getY() + 0.1, item.getZ(), item.getItem().copy());
-		if (item.isInLava()) fresh.setInvulnerable(true); // jangan sampai terbakar
+		if (item.isInLava()) fresh.setPermanentlyInvulnerable(true); // jangan sampai terbakar
 		if (level.addFreshEntity(fresh)) {
 			LOADED.remove(item);
 			item.discard();
