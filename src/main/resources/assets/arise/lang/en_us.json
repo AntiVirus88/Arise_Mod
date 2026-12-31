@@ -6,5 +6,10 @@
 	"message.arise.full": "Shadow capacity is full (%s/%s)",
 	"message.arise.peaceful": "Shadows cannot be summoned on Peaceful",
 	"message.arise.no_space": "Not enough safe space to summon every shadow",
-	"message.arise.none": "No shadow is ready to be summoned"
+	"message.arise.none": "No shadow is ready to be summoned",
+	"message.arise.guard": "%s is guarding this spot",
+	"message.arise.attack": "%s is following you",
+	"message.arise.status": "Shadows: %s, pending rituals: %s",
+	"message.arise.recovered": "Recovered %s ritual(s)",
+	"message.arise.pending": "You have %s pending ritual(s). Use /arise status"
 }

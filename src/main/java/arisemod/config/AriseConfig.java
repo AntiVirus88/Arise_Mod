@@ -36,6 +36,13 @@ public final class AriseConfig {
 	/** Jeda tegang di panel sebelum percobaan ekstraksi dikirim ke server. */
 	public static final int EXTRACTION_WAIT_MS = 800;
 
+	public static final double GUARD_RADIUS = 10.0;
+	/** Bayangan Guard yang tersangkut sejauh ini dipindahkan kembali ke posnya. */
+	public static final double GUARD_STRAY_LIMIT = 16.0;
+	/** Pos Guard yang lebih jauh dari ini saat summon dipindah ke posisi pemain. */
+	public static final double GUARD_RESUMMON_RANGE = 32.0;
+	public static final double ATTACK_RADIUS = 20.0;
+
 	private AriseConfig() {
 	}
 }

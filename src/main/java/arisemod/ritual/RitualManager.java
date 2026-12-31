@@ -1,12 +1,12 @@
 package arisemod.ritual;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -18,6 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -32,7 +33,7 @@ import arisemod.shadow.ShadowFactory;
 import arisemod.shadow.ShadowManager;
 
 public final class RitualManager {
-	private record Capture(LivingEntity victim, UUID owner, ShadowRecord shadow, List<ItemStack> drops) {
+	private record Capture(LivingEntity victim, UUID owner, ShadowRecord shadow, UUID ritualId) {
 	}
 
 	private static Capture capture;
@@ -49,14 +50,12 @@ public final class RitualManager {
 			player.sendOverlayMessage(Component.translatable("message.arise.full", owned, AriseConfig.MAX_SHADOWS));
 			return;
 		}
-		capture = new Capture(victim, player.getUUID(), ShadowFactory.snapshot(mob), new ArrayList<>());
+		capture = new Capture(victim, player.getUUID(), ShadowFactory.snapshot(mob), UUID.randomUUID());
 	}
 
-	/** @return false jika item ditahan untuk ritual yang sedang dibuat */
-	public static boolean allowItem(ItemEntity item) {
-		if (capture == null || item.level() != capture.victim().level()) return true;
-		if (!item.getItem().isEmpty()) capture.drops().add(item.getItem().copy());
-		return false;
+	/** Loot mob dikunci begitu masuk dunia, sebagai bagian dari ritual yang sedang dibuat. */
+	public static void onItemAdded(ItemEntity item) {
+		if (capture != null && item.level() == capture.victim().level()) HeldLoot.lock(item, capture.ritualId());
 	}
 
 	/** Jaring pengaman: capture tidak pernah boleh bertahan melewati satu tick. */
@@ -71,8 +70,8 @@ public final class RitualManager {
 
 		MinecraftServer server = level.getServer();
 		AriseData data = AriseData.get(server);
-		RitualRecord ritual = new RitualRecord(UUID.randomUUID(), done.owner(), victim.position(),
-				level.dimension().identifier().toString(), done.shadow(), done.drops());
+		RitualRecord ritual = new RitualRecord(done.ritualId(), done.owner(), victim.position(),
+				level.dimension().identifier().toString(), done.shadow(), List.of());
 		data.rituals.put(ritual.id, ritual);
 
 		List<RitualRecord> mine = data.rituals.values().stream().filter(r -> r.owner.equals(done.owner())).toList();
@@ -80,6 +79,7 @@ public final class RitualManager {
 			RitualRecord oldest = mine.get(0);
 			ServerLevel oldLevel = levelOf(server, oldest.dimension);
 			if (oldLevel != null) release(data, oldLevel, oldest);
+			HeldLoot.tick(server);
 		}
 		data.setDirty();
 		ShadowManager.sync(server, done.owner());
@@ -118,6 +118,7 @@ public final class RitualManager {
 			release(data, level, ritual);
 		}
 		data.setDirty();
+		HeldLoot.tick(server);
 		ServerPlayNetworking.send(player, new AriseNetwork.ResultPayload(
 				outcome == ExtractionRules.Outcome.SUCCESS, AriseConfig.MAX_ATTEMPTS - ritual.attemptsUsed));
 		ShadowManager.sync(server, player.getUUID());
@@ -125,16 +126,20 @@ public final class RitualManager {
 
 	private static void succeed(AriseData data, ServerLevel level, ServerPlayer player, RitualRecord ritual) {
 		ShadowRecord shadow = ritual.shadow;
-		// Barang yang dipungut mob dari pemain dijatuhkan utuh; loot kematian lainnya dibuang.
+		// Barang yang dipungut mob dari pemain dikembalikan utuh; loot kematian lainnya digantikan bayangan.
 		List<ItemStack> equipment = shadow.equipment;
-		for (ItemStack drop : ritual.drops) {
+		Predicate<ItemStack> pickedUp = drop -> {
 			for (int slot = 0; slot < equipment.size(); slot++) {
 				if (!equipment.get(slot).isEmpty() && ItemStack.matches(equipment.get(slot), drop)) {
-					spawnItem(level, ritual, drop);
 					equipment.set(slot, ItemStack.EMPTY);
-					break;
+					return true;
 				}
 			}
+			return false;
+		};
+		HeldLoot.consume(ritual.id, pickedUp);
+		for (ItemStack drop : ritual.drops) {
+			if (pickedUp.test(drop)) spawnItem(level, ritual, drop);
 		}
 		shadow.state = ShadowState.AWAKENING;
 		shadow.timer = AriseConfig.AWAKENING_TICKS;
@@ -151,7 +156,7 @@ public final class RitualManager {
 	private static void release(AriseData data, ServerLevel level, RitualRecord ritual) {
 		if (data.rituals.remove(ritual.id) == null) return;
 		for (ItemStack stack : ritual.drops) {
-			spawnItem(level, ritual, stack);
+			if (!stack.isEmpty()) spawnItem(level, ritual, stack);
 		}
 		data.setDirty();
 	}
@@ -179,8 +184,35 @@ public final class RitualManager {
 			owners.add(ritual.owner);
 			if (ritual.age >= AriseConfig.RITUAL_EXPIRY_TICKS) release(data, level, ritual);
 		}
+		HeldLoot.tick(server);
 		// Peluang di panel berubah tiap detik.
 		owners.forEach(owner -> ShadowManager.sync(server, owner));
+	}
+
+	/**
+	 * Menyelesaikan ritual tertunda dan mengembalikan loot-nya.
+	 *
+	 * @param owner null berarti semua pemain
+	 * @return jumlah ritual yang dipulihkan
+	 */
+	public static int recover(MinecraftServer server, UUID owner, ServerLevel here, Vec3 at) {
+		AriseData data = AriseData.get(server);
+		Set<UUID> owners = new HashSet<>();
+		int count = 0;
+		for (RitualRecord ritual : List.copyOf(data.rituals.values())) {
+			if (owner != null && !ritual.owner.equals(owner)) continue;
+			data.rituals.remove(ritual.id);
+			// Loot lama (sebelum 1.0.3) diberikan di posisi pemanggil perintah.
+			for (ItemStack stack : ritual.drops) {
+				if (!stack.isEmpty()) here.addFreshEntity(new ItemEntity(here, at.x, at.y, at.z, stack.copy()));
+			}
+			owners.add(ritual.owner);
+			count++;
+		}
+		data.setDirty();
+		HeldLoot.tick(server);
+		owners.forEach(id -> ShadowManager.sync(server, id));
+		return count;
 	}
 
 	public static void reset() {

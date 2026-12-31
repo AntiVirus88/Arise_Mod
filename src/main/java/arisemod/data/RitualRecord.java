@@ -20,7 +20,8 @@ public final class RitualRecord {
 			Codec.INT.fieldOf("attempts_used").forGetter(r -> r.attemptsUsed),
 			Codec.INT.fieldOf("age").forGetter(r -> r.age),
 			ShadowRecord.CODEC.fieldOf("shadow").forGetter(r -> r.shadow),
-			ItemStack.CODEC.listOf().fieldOf("drops").forGetter(r -> r.drops)
+			// Hanya terisi untuk ritual yang dibuat sebelum 1.0.3; loot baru ada di dunia (HeldLoot).
+			ItemStack.OPTIONAL_CODEC.orElse(ItemStack.EMPTY).listOf().optionalFieldOf("drops", List.of()).forGetter(r -> r.drops)
 	).apply(i, (id, owner, pos, dimension, used, age, shadow, drops) -> {
 		RitualRecord record = new RitualRecord(id, owner, pos, dimension, shadow, drops);
 		record.attemptsUsed = used;

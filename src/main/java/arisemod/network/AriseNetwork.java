@@ -13,7 +13,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import arisemod.Arise;
 
 public final class AriseNetwork {
-	public record ShadowView(UUID id, boolean selected, String type, String state, float health, float maxHealth, int timer) {
+	public record ShadowView(UUID id, boolean selected, String mode, String type, String state, float health, float maxHealth, int timer) {
 	}
 
 	public record RitualView(UUID id, String type, boolean baby, String dimension, double x, double y, double z, int attemptsLeft, int chancePercent) {
@@ -26,6 +26,7 @@ public final class AriseNetwork {
 			for (ShadowView s : p.shadows) {
 				buf.writeUUID(s.id);
 				buf.writeBoolean(s.selected);
+				buf.writeUtf(s.mode);
 				buf.writeUtf(s.type);
 				buf.writeUtf(s.state);
 				buf.writeFloat(s.health);
@@ -47,7 +48,7 @@ public final class AriseNetwork {
 		}, buf -> {
 			List<ShadowView> shadows = new ArrayList<>();
 			for (int i = buf.readVarInt(); i > 0; i--) {
-				shadows.add(new ShadowView(buf.readUUID(), buf.readBoolean(), buf.readUtf(), buf.readUtf(), buf.readFloat(), buf.readFloat(), buf.readVarInt()));
+				shadows.add(new ShadowView(buf.readUUID(), buf.readBoolean(), buf.readUtf(), buf.readUtf(), buf.readUtf(), buf.readFloat(), buf.readFloat(), buf.readVarInt()));
 			}
 			List<RitualView> rituals = new ArrayList<>();
 			for (int i = buf.readVarInt(); i > 0; i--) {
@@ -163,6 +164,31 @@ public final class AriseNetwork {
 		}
 	}
 
+	/** Client meminta mode baru; server memeriksa kepemilikan. */
+	public record CommandPayload(UUID id, String mode) implements CustomPacketPayload {
+		public static final Type<CommandPayload> TYPE = new Type<>(Arise.id("command"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, CommandPayload> CODEC = StreamCodec.of((buf, p) -> {
+			buf.writeUUID(p.id);
+			buf.writeUtf(p.mode);
+		}, buf -> new CommandPayload(buf.readUUID(), buf.readUtf(16)));
+
+		@Override
+		public Type<CommandPayload> type() {
+			return TYPE;
+		}
+	}
+
+	public record OpenCommandPayload(UUID id) implements CustomPacketPayload {
+		public static final Type<OpenCommandPayload> TYPE = new Type<>(Arise.id("open_command"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, OpenCommandPayload> CODEC = StreamCodec.of(
+				(buf, p) -> buf.writeUUID(p.id), buf -> new OpenCommandPayload(buf.readUUID()));
+
+		@Override
+		public Type<OpenCommandPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public record TogglePayload() implements CustomPacketPayload {
 		public static final Type<TogglePayload> TYPE = new Type<>(Arise.id("toggle"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, TogglePayload> CODEC = StreamCodec.of(
@@ -182,6 +208,8 @@ public final class AriseNetwork {
 		PayloadTypeRegistry.serverboundPlay().register(ExtractPayload.TYPE, ExtractPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SelectPayload.TYPE, SelectPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ReleasePayload.TYPE, ReleasePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(CommandPayload.TYPE, CommandPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(OpenCommandPayload.TYPE, OpenCommandPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TogglePayload.TYPE, TogglePayload.CODEC);
 	}
 

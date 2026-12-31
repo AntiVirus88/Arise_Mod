@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import arisemod.client.ClientState;
 import arisemod.client.keybind.AriseKeys;
 import arisemod.config.AriseConfig;
+import arisemod.data.ShadowMode;
 import arisemod.data.ShadowState;
 import arisemod.data.ShadowType;
 import arisemod.network.AriseNetwork;
@@ -27,13 +28,14 @@ public class ShadowStorageScreen extends Screen {
 	private static final int HEIGHT = 198;
 	private static final int SLOT_W = 54;
 	private static final int SLOT_H = 44;
-	private static final int BUTTON_W = 94;
+	private static final int BUTTON_W = 70;
 	private static final int BUTTON_H = 18;
 
 	private final Button[] slots = new Button[AriseConfig.MAX_SHADOWS];
 	private Button choose;
 	private Button release;
 	private Button chooseAll;
+	private Button mode;
 	private int left;
 	private int top;
 	private int scroll;
@@ -60,15 +62,21 @@ public class ShadowStorageScreen extends Screen {
 			AriseNetwork.ShadowView shadow = focused();
 			if (shadow != null) send(new AriseNetwork.SelectPayload(false, shadow.id(), !shadow.selected()));
 		}));
-		release = addWidget(button("Lepaskan", 1, b -> releaseFocused()));
-		chooseAll = addWidget(button("Pilih semua", 2,
+		mode = addWidget(button("Mode", 1, b -> {
+			AriseNetwork.ShadowView shadow = focused();
+			if (shadow == null) return;
+			ShadowMode next = ShadowMode.byName(shadow.mode()) == ShadowMode.GUARD ? ShadowMode.ATTACK : ShadowMode.GUARD;
+			send(new AriseNetwork.CommandPayload(shadow.id(), next.name()));
+		}));
+		release = addWidget(button("Lepaskan", 2, b -> releaseFocused()));
+		chooseAll = addWidget(button("Semua", 3,
 				b -> send(new AriseNetwork.SelectPayload(true, new UUID(0, 0), !allSelected()))));
 		layoutSlots();
 	}
 
 	private Button button(String label, int column, Button.OnPress action) {
 		return Button.builder(Component.literal(label), action)
-				.bounds(left + Theme.SPACE_M + column * (BUTTON_W + Theme.SPACE_M), top + 160, BUTTON_W, BUTTON_H).build();
+				.bounds(left + Theme.SPACE_M + column * (BUTTON_W + Theme.SPACE_S), top + 160, BUTTON_W, BUTTON_H).build();
 	}
 
 	private static void send(net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) {
@@ -163,21 +171,15 @@ public class ShadowStorageScreen extends Screen {
 		choose.active = focus != null;
 		release.active = focus != null && !focus.state().equals(ShadowState.AWAKENING.name());
 		chooseAll.active = !shadows.isEmpty();
-		drawButton(g, choose, focus != null && focus.selected() ? "Batal pilih" : "Pilih", Theme.TEXT, mouseX, mouseY);
-		drawButton(g, release, asking ? "Yakin lepas?" : "Lepaskan", asking ? Theme.DANGER : Theme.TEXT, mouseX, mouseY);
-		drawButton(g, chooseAll, !shadows.isEmpty() && allSelected() ? "Kosongkan" : "Pilih semua", Theme.TEXT, mouseX, mouseY);
+		mode.active = focus != null;
+		Theme.button(g, font, choose, focus != null && focus.selected() ? "Batal pilih" : "Pilih", Theme.TEXT, mouseX, mouseY);
+		Theme.button(g, font, mode, focus == null ? "Mode" : ShadowMode.byName(focus.mode()).label, Theme.TEXT_INFO, mouseX, mouseY);
+		Theme.button(g, font, release, asking ? "Yakin?" : "Lepaskan", asking ? Theme.DANGER : Theme.TEXT, mouseX, mouseY);
+		Theme.button(g, font, chooseAll, !shadows.isEmpty() && allSelected() ? "Kosongkan" : "Pilih semua", Theme.TEXT, mouseX, mouseY);
 
 		String hint = AriseKeys.summon.getTranslatedKeyMessage().getString() + ": Summon yang dipilih / Recall   "
 				+ AriseKeys.storage.getTranslatedKeyMessage().getString() + ": Tutup";
 		g.centeredText(font, hint, left + WIDTH / 2, top + HEIGHT - 12, Theme.TEXT_INFO);
-	}
-
-	private void drawButton(GuiGraphicsExtractor g, Button button, String label, int color, int mouseX, int mouseY) {
-		boolean lit = button.active && (button.isMouseOver(mouseX, mouseY) || button.isFocused());
-		Theme.box(g, button.getX(), button.getY(), BUTTON_W, BUTTON_H, lit ? Theme.SURFACE_SELECTED : Theme.SURFACE_SLOT,
-				lit ? Theme.TEXT : Theme.BORDER);
-		g.centeredText(font, label, button.getX() + BUTTON_W / 2, button.getY() + 5,
-				button.active ? color : Theme.TEXT_MUTED);
 	}
 
 	private void drawSlot(GuiGraphicsExtractor g, int i, AriseNetwork.ShadowView shadow, boolean highlighted) {
@@ -193,6 +195,7 @@ public class ShadowStorageScreen extends Screen {
 		// Kotak kanan atas: terisi berarti ikut disummon.
 		Theme.box(g, x + SLOT_W - 10, y + 3, 7, 7, shadow.selected() ? Theme.ACCENT : Theme.SURFACE_SLOT, Theme.ACCENT);
 		g.fill(x + 3, y + 3, x + 7, y + 7, stateColor(shadow.state()));
+		if (ShadowMode.byName(shadow.mode()) == ShadowMode.GUARD) g.text(font, "G", x + 3, y + 11, Theme.TEXT_INFO);
 		g.centeredText(font, ShadowType.byName(shadow.type()).shortLabel, x + SLOT_W / 2, y + 23, Theme.TEXT);
 		int barW = SLOT_W - 2 * Theme.SPACE_S;
 		int filled = Math.round(barW * Math.clamp(shadow.health() / Math.max(1, shadow.maxHealth()), 0.0F, 1.0F));
@@ -211,7 +214,7 @@ public class ShadowStorageScreen extends Screen {
 
 	private static String detail(AriseNetwork.ShadowView s) {
 		String text = ShadowState.byName(s.state()).label + ", HP " + (int) Math.ceil(s.health()) + "/" + (int) s.maxHealth()
-				+ (s.selected() ? ", ikut disummon" : ", tidak disummon");
+				+ ", " + ShadowMode.byName(s.mode()).label + (s.selected() ? ", dipilih" : ", tidak dipilih");
 		return s.state().equals(ShadowState.RECOVERING.name()) ? text + " (" + (s.timer() + 19) / 20 + " dtk)" : text;
 	}
 

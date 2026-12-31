@@ -1,6 +1,7 @@
 package arisemod.shadow;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,11 +18,15 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -31,6 +36,7 @@ import arisemod.Arise;
 import arisemod.config.AriseConfig;
 import arisemod.data.AriseData;
 import arisemod.data.RitualRecord;
+import arisemod.data.ShadowMode;
 import arisemod.data.ShadowRecord;
 import arisemod.data.ShadowState;
 import arisemod.data.ShadowType;
@@ -84,6 +90,42 @@ public final class ShadowManager {
 		return record.type == ShadowType.SKELETON && mob.getTicksFrozen() > 100;
 	}
 
+	/** Mengganti mode satu bayangan. Posisi pemain menjadi pusat Guard. */
+	public static void command(ServerPlayer player, UUID id, ShadowMode mode) {
+		AriseData data = AriseData.get(player.level().getServer());
+		for (ShadowRecord record : data.shadows(player.getUUID())) {
+			if (!record.id.equals(id)) continue;
+			record.mode = mode;
+			if (mode == ShadowMode.GUARD) post(player, record);
+			Mob mob = LIVE.get(id);
+			if (mob != null) {
+				mob.setTarget(null);
+				mob.getNavigation().stop();
+			}
+			player.sendOverlayMessage(Component.translatable(
+					mode == ShadowMode.GUARD ? "message.arise.guard" : "message.arise.attack", record.type.label));
+			data.setDirty();
+			sync(player);
+			return;
+		}
+	}
+
+	private static void post(ServerPlayer player, ShadowRecord record) {
+		record.guardPos = player.position();
+		record.guardDimension = player.level().dimension().identifier().toString();
+	}
+
+	/** Shift + klik kanan pada bayangan sendiri. */
+	public static void openCommand(ServerPlayer player, Entity entity) {
+		for (ShadowRecord record : AriseData.get(player.level().getServer()).shadows(player.getUUID())) {
+			if (LIVE.get(record.id) == entity) {
+				sync(player);
+				ServerPlayNetworking.send(player, new AriseNetwork.OpenCommandPayload(record.id));
+				return;
+			}
+		}
+	}
+
 	public static void toggle(ServerPlayer player) {
 		if (!player.isAlive() || player.isSpectator()) return;
 		ServerLevel level = player.level();
@@ -114,19 +156,27 @@ public final class ShadowManager {
 		}
 
 		List<AriseNetwork.Member> arriving = new ArrayList<>();
-		List<Vec3> taken = new ArrayList<>();
+		List<AABB> taken = new ArrayList<>();
+		int count = (int) records.stream().filter(r -> r.state == ShadowState.STORED && r.selected).count();
+		int index = 0;
 		int waiting = 0;
 		for (ShadowRecord record : records) {
 			if (record.state != ShadowState.STORED || !record.selected) continue;
+			// Pos Guard yang terlalu jauh atau di dimensi lain pindah ke tempat summon.
+			if (record.mode == ShadowMode.GUARD
+					&& (!record.guardDimension.equals(level.dimension().identifier().toString())
+					|| player.position().distanceTo(record.guardPos) > AriseConfig.GUARD_RESUMMON_RANGE)) {
+				post(player, record);
+			}
 			Mob mob = ShadowFactory.create(level, record, player.getUUID());
-			if (mob == null || !place(level, player, mob, taken)) {
+			if (mob == null || !place(level, player, mob, taken, index++, count)) {
 				waiting++;
 				continue;
 			}
 			record.state = ShadowState.SUMMONING;
 			record.timer = AriseConfig.SUMMON_TICKS;
 			PENDING.put(record.id, mob);
-			taken.add(mob.position());
+			taken.add(mob.getBoundingBox());
 			arriving.add(member(record, mob));
 		}
 		if (arriving.isEmpty() || waiting > 0) {
@@ -156,30 +206,45 @@ public final class ShadowManager {
 		if (mob == null || mob.level() != player.level()) return;
 		ServerLevel level = player.level();
 		// Block bisa berubah selama animasi; cari tempat lain bila perlu.
-		if (!level.noCollision(mob) && !place(level, player, mob, List.of())) return;
+		if (!level.noCollision(mob) && !place(level, player, mob, List.of(), 0, 1)) return;
 		if (!level.addFreshEntity(mob)) return;
 		record.state = ShadowState.ACTIVE;
 		LIVE.put(record.id, mob);
 		level.sendParticles(ParticleTypes.PORTAL, mob.getX(), mob.getY() + 0.8, mob.getZ(), 20, 0.3, 0.6, 0.3, 0.1);
 	}
 
-	/** Mencari tempat berdiri yang aman di sekitar pemain. */
-	private static boolean place(ServerLevel level, ServerPlayer player, Mob mob, List<Vec3> taken) {
+	/**
+	 * Mencari block berpijak 2-4 block dari pemain, sedekat mungkin dengan titik formasi.
+	 * Menolak cairan, api, tumpang tindih, dan tempat di balik dinding.
+	 */
+	private static boolean place(ServerLevel level, ServerPlayer player, Mob mob, List<AABB> taken, int index, int count) {
+		double[] want = Formation.preferred(index, count, player.getYRot());
 		BlockPos center = player.blockPosition();
-		int start = level.getRandom().nextInt(16);
-		for (int radius = 2; radius <= 6; radius++) {
-			for (int step = 0; step < 16; step++) {
-				double angle = (start + step) * Math.PI / 8;
-				int x = center.getX() + (int) Math.round(Math.cos(angle) * radius);
-				int z = center.getZ() + (int) Math.round(Math.sin(angle) * radius);
-				for (int dy : new int[] {0, 1, -1, 2, -2}) {
-					BlockPos pos = new BlockPos(x, center.getY() + dy, z);
-					if (!level.isLoaded(pos) || !isSafeFloor(level, pos.below())) continue;
-					if (!level.getFluidState(pos).isEmpty() || !level.getFluidState(pos.above()).isEmpty()) continue;
-					if (level.getBlockState(pos).is(BlockTags.FIRE)) continue;
-					mob.snapTo(x + 0.5, pos.getY(), z + 0.5, player.getYRot(), 0.0F);
-					if (level.noCollision(mob) && taken.stream().allMatch(t -> t.distanceToSqr(mob.position()) > 1.4)) return true;
-				}
+		int reach = (int) Formation.MAX_RADIUS;
+		List<int[]> cells = new ArrayList<>();
+		for (int dx = -reach; dx <= reach; dx++) {
+			for (int dz = -reach; dz <= reach; dz++) {
+				double distance = Math.sqrt(dx * dx + dz * dz);
+				if (distance >= Formation.MIN_RADIUS && distance <= Formation.MAX_RADIUS) cells.add(new int[] {dx, dz});
+			}
+		}
+		cells.sort(Comparator.comparingDouble(c -> (c[0] - want[0]) * (c[0] - want[0]) + (c[1] - want[1]) * (c[1] - want[1])));
+
+		for (int[] cell : cells) {
+			for (int dy : new int[] {0, 1, -1, 2, -2}) {
+				BlockPos pos = center.offset(cell[0], dy, cell[1]);
+				if (!level.isLoaded(pos) || !isSafeFloor(level, pos.below())) continue;
+				BlockState feet = level.getBlockState(pos);
+				if (feet.is(BlockTags.FIRE) || feet.is(Blocks.POWDER_SNOW) || feet.is(Blocks.SWEET_BERRY_BUSH)
+						|| feet.is(Blocks.WITHER_ROSE)) continue;
+				mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), 0.0F);
+				AABB box = mob.getBoundingBox();
+				if (!level.noCollision(mob) || level.containsAnyLiquid(box)) continue;
+				if (taken.stream().anyMatch(box::intersects)) continue;
+				Vec3 middle = new Vec3(pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5);
+				if (level.clip(new ClipContext(player.getEyePosition(), middle, ClipContext.Block.COLLIDER,
+						ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
+				return true;
 			}
 		}
 		return false;
@@ -303,10 +368,7 @@ public final class ShadowManager {
 								record.health = mob.getHealth();
 								healthMoved = true;
 							}
-							if (second && mob.distanceTo(player) > AriseConfig.LEASH_DISTANCE && player.onGround()) {
-								double x = mob.getX(), y = mob.getY(), z = mob.getZ();
-								if (!place(player.level(), player, mob, List.of())) mob.snapTo(x, y, z, mob.getYRot(), mob.getXRot());
-							}
+							if (second) keepClose(player, record, mob);
 						}
 					}
 				}
@@ -315,6 +377,20 @@ public final class ShadowManager {
 			if (changed || (second && (healthMoved || data.shadows(player.getUUID()).stream().anyMatch(r -> r.timer > 0)))) {
 				sync(server, player.getUUID());
 			}
+		}
+	}
+
+	/** Attack: kembali ke pemain bila tertinggal. Guard: kembali ke pos bila tersangkut jauh. */
+	private static void keepClose(ServerPlayer player, ShadowRecord record, Mob mob) {
+		double x = mob.getX(), y = mob.getY(), z = mob.getZ();
+		if (record.mode == ShadowMode.GUARD) {
+			if (mob.position().distanceTo(record.guardPos) <= AriseConfig.GUARD_STRAY_LIMIT) return;
+			mob.setTarget(null);
+			mob.snapTo(record.guardPos.x, record.guardPos.y, record.guardPos.z, mob.getYRot(), mob.getXRot());
+			if (!player.level().noCollision(mob)) mob.snapTo(x, y, z, mob.getYRot(), mob.getXRot());
+		} else if (mob.distanceTo(player) > AriseConfig.LEASH_DISTANCE && player.onGround()) {
+			mob.setTarget(null);
+			if (!place(player.level(), player, mob, List.of(), 0, 1)) mob.snapTo(x, y, z, mob.getYRot(), mob.getXRot());
 		}
 	}
 
@@ -329,7 +405,7 @@ public final class ShadowManager {
 		MinecraftServer server = player.level().getServer();
 		AriseData data = AriseData.get(server);
 		List<AriseNetwork.ShadowView> shadows = data.shadows(owner).stream()
-				.map(r -> new AriseNetwork.ShadowView(r.id, r.selected, r.type.name(), r.state.name(), r.health, r.maxHealth, r.timer))
+				.map(r -> new AriseNetwork.ShadowView(r.id, r.selected, r.mode.name(), r.type.name(), r.state.name(), r.health, r.maxHealth, r.timer))
 				.toList();
 		List<AriseNetwork.RitualView> rituals = new ArrayList<>();
 		for (RitualRecord r : data.rituals.values()) {
