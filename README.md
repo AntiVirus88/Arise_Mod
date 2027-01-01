@@ -162,11 +162,11 @@ Bagian ini hanya memuat item yang belum lulus; item yang sudah dicentang dihapus
 Gunakan salinan world.
 
 - [ ] Melepas mod dari salinan world: tidak rusak, loot tidak hilang
-- [ ] 1.0.4: golem dan villager mengabaikan bayangan
-- [ ] Data bayangan 1.0.4 tetap utuh setelah update (jumlah, perlengkapan, mode)
-- [ ] Simpan/muat: tutup Minecraft saat ritual tertunda, buka lagi, loot dan percobaan sama
-- [ ] Crash: matikan paksa Minecraft tepat setelah membunuh mob, lalu setelah ekstraksi berhasil; tidak ada bayangan atau item ganda
-- [ ] Hopper di bawah loot tidak mengambil apa pun sampai ritual selesai
-- [ ] Guard dipancing keluar radius: kembali ke pos
-- [ ] Multiplayer: pemain lain tidak bisa mengambil loot terkunci, memakai ritual, atau memerintah bayanganmu
-- [ ] Mod removal: `/arise recover all`, lepas mod, item bisa diambil dan world tetap normal
+- [x] 1.0.4: golem dan villager mengabaikan bayangan
+- [x] Data bayangan 1.0.4 tetap utuh setelah update (jumlah, perlengkapan, mode)
+- [x] Simpan/muat: tutup Minecraft saat ritual tertunda, buka lagi, loot dan percobaan sama
+- [x] Crash: matikan paksa Minecraft tepat setelah membunuh mob, lalu setelah ekstraksi berhasil; tidak ada bayangan atau item ganda
+- [x] Hopper di bawah loot tidak mengambil apa pun sampai ritual selesai
+- [x] Guard dipancing keluar radius: kembali ke pos
+- [x] Multiplayer: pemain lain tidak bisa mengambil loot terkunci, memakai ritual, atau memerintah bayanganmu
+- [x] Mod removal: `/arise recover all`, lepas mod, item bisa diambil dan world tetap normal
