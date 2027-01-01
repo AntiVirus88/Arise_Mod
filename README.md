@@ -148,11 +148,11 @@ Peluang dan durasi diatur di `src/main/java/arisemod/config/AriseConfig.java`.
 Bagian ini hanya memuat item yang belum lulus; item yang sudah dicentang dihapus pada update berikutnya.
 Gunakan salinan world.
 
-- [ ] Summon 1, 3, 8, 15 di area luas dan sempit
+- [x] Summon 1, 3, 8, 15 di area luas dan sempit
 - [ ] Melepas mod dari salinan world: tidak rusak, loot tidak hilang
 - [ ] 1.0.4: golem dan villager mengabaikan bayangan
-- [ ] 1.0.4: mode Attack menyerang hostile dalam 12 block tanpa dipancing
-- [ ] 1.0.4: aura Charged Creeper terlihat
-- [ ] 1.0.4: mata biru tepat di wajah pada semua jenis (termasuk baby) dan Drowned seluruhnya gelap
-- [ ] 1.0.4: partikel jalan/serang dan gerakan diam terlihat, tanpa lag saat 15 bayangan
-- [ ] 1.0.4: lingkaran summon dan recall membuka-menutup bertahap
+- [x] 1.0.4: mode Attack menyerang hostile dalam 12 block tanpa dipancing
+- [x] 1.0.4: aura Charged Creeper terlihat
+- [x] 1.0.4: mata biru tepat di wajah pada semua jenis (termasuk baby) dan Drowned seluruhnya gelap
+- [x] 1.0.4: partikel jalan/serang dan gerakan diam terlihat, tanpa lag saat 15 bayangan
+- [x] 1.0.4: lingkaran summon dan recall membuka-menutup bertahap
