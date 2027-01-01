@@ -47,6 +47,14 @@ public final class AwakeningAnimator {
 		int age;
 	}
 
+	/** Lingkaran ritual: open naik 0..1 saat muncul dan turun saat ritual selesai. */
+	private static final class Ring {
+		Vec3 pos;
+		float open;
+	}
+
+	private static final float OPEN_STEP = 0.1F;
+	private static final Map<UUID, Ring> RINGS = new HashMap<>();
 	private static final List<Anim> ANIMS = new ArrayList<>();
 	private static final Map<UUID, Mob> HOLOGRAMS = new HashMap<>();
 	private static ClientLevel currentLevel;
@@ -63,7 +71,7 @@ public final class AwakeningAnimator {
 		Anim anim = new Anim();
 		anim.info = info;
 		anim.circle = anim.previous = new Vec3(info.x(), info.y(), info.z());
-		anim.ghost = spawn(level, info.mob(), info.baby(), anim.circle.add(0, -2, 0), 0xF04A3380);
+		anim.ghost = spawn(level, info.mob(), info.baby(), anim.circle.add(0, -2, 0), 0xF0000000 | GhostRegistry.DARK);
 		ANIMS.add(anim);
 		level.playLocalSound(info.x(), info.y(), info.z(), SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.PLAYERS, 0.8F, 0.6F, false);
 	}
@@ -73,6 +81,7 @@ public final class AwakeningAnimator {
 		HOLOGRAMS.values().forEach(AwakeningAnimator::remove);
 		ANIMS.clear();
 		HOLOGRAMS.clear();
+		RINGS.clear();
 		GhostRegistry.TINTS.clear();
 	}
 
@@ -103,6 +112,7 @@ public final class AwakeningAnimator {
 			// Ganti dunia atau dimensi: entity lama ikut hilang bersama level lama.
 			ANIMS.clear();
 			HOLOGRAMS.clear();
+			RINGS.clear();
 			GhostRegistry.TINTS.clear();
 			currentLevel = level;
 		}
@@ -126,7 +136,7 @@ public final class AwakeningAnimator {
 		anim.previous = anim.circle;
 
 		if (t < AriseConfig.DESCEND_END) {
-			anim.radius = 0.8F;
+			anim.radius = 0.8F * ease(Math.min(1.0F, t / 10.0F));
 			float rise;
 			int alpha = 0xF0;
 			if (t < AriseConfig.EMERGE_END) {
@@ -141,7 +151,7 @@ public final class AwakeningAnimator {
 			if (anim.ghost != null) {
 				anim.ghost.setOldPosAndRot();
 				anim.ghost.setPos(origin.x, origin.y - 2.0 * (1 - rise), origin.z);
-				GhostRegistry.TINTS.put(anim.ghost.getId(), alpha << 24 | 0x4A3380);
+				GhostRegistry.TINTS.put(anim.ghost.getId(), alpha << 24 | GhostRegistry.DARK);
 			}
 			if (t % 3 == 0) particles(level, origin, 2, 0.05);
 			return;
@@ -185,9 +195,19 @@ public final class AwakeningAnimator {
 			if (!ritual.dimension().equals(dimension)) continue;
 			present.add(ritual.id());
 			Vec3 pos = new Vec3(ritual.x(), ritual.y(), ritual.z());
-			HOLOGRAMS.computeIfAbsent(ritual.id(), id -> spawn(level, ritual.type(), ritual.baby(), pos.add(0, -0.6, 0), 0x704A3380));
+			HOLOGRAMS.computeIfAbsent(ritual.id(), id -> spawn(level, ritual.type(), ritual.baby(), pos.add(0, -0.6, 0), 0x70000000 | GhostRegistry.DARK));
 			if (level.getGameTime() % 10 == 0) particles(level, pos, 1, 0.03);
 		}
+		for (AriseNetwork.RitualView ritual : ClientState.rituals) {
+			if (!ritual.dimension().equals(dimension)) continue;
+			Ring ring = RINGS.computeIfAbsent(ritual.id(), id -> new Ring());
+			ring.pos = new Vec3(ritual.x(), ritual.y(), ritual.z());
+		}
+		RINGS.entrySet().removeIf(entry -> {
+			Ring ring = entry.getValue();
+			ring.open = Math.clamp(ring.open + (present.contains(entry.getKey()) ? OPEN_STEP : -OPEN_STEP), 0.0F, 1.0F);
+			return ring.open <= 0.0F;
+		});
 		HOLOGRAMS.entrySet().removeIf(entry -> {
 			if (present.contains(entry.getKey())) return false;
 			remove(entry.getValue());
@@ -203,11 +223,8 @@ public final class AwakeningAnimator {
 		for (Anim anim : ANIMS) {
 			circle(context, anim.previous.lerp(anim.circle, partial).subtract(camera), anim.radius);
 		}
-		String dimension = level.dimension().identifier().toString();
-		for (AriseNetwork.RitualView ritual : ClientState.rituals) {
-			if (ritual.dimension().equals(dimension)) {
-				circle(context, new Vec3(ritual.x(), ritual.y(), ritual.z()).subtract(camera), 0.7F);
-			}
+		for (Ring ring : RINGS.values()) {
+			circle(context, ring.pos.subtract(camera), 0.7F * ease(ring.open));
 		}
 	}
 

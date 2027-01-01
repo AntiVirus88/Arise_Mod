@@ -1,5 +1,7 @@
 package arisemod.shadow;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -20,11 +22,21 @@ public final class ShadowRules {
 		return victim instanceof Enemy || shadow.getTarget() == victim;
 	}
 
+	/** Golem dan villager menganggap bayangan sebagai kawan. */
+	public static boolean ignoresShadows(Entity entity) {
+		if (entity == null) return false;
+		Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+		return switch (id.getPath()) {
+			case "iron_golem", "snow_golem", "villager", "wandering_trader" -> id.getNamespace().equals("minecraft");
+			default -> false;
+		};
+	}
+
 	public static boolean allowDamage(LivingEntity victim, Entity attacker) {
 		if (attacker == null) return true;
 		if (isShadow(victim)) {
 			boolean fromOwner = attacker.getUUID().toString().equals(victim.getAttached(Arise.SHADOW_OWNER));
-			return !fromOwner && !isShadow(attacker);
+			return !fromOwner && !isShadow(attacker) && !ignoresShadows(attacker);
 		}
 		return !(attacker instanceof Mob shadow && isShadow(shadow)) || isValidVictim(shadow, victim);
 	}

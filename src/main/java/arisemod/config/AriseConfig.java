@@ -42,6 +42,8 @@ public final class AriseConfig {
 	/** Pos Guard yang lebih jauh dari ini saat summon dipindah ke posisi pemain. */
 	public static final double GUARD_RESUMMON_RANGE = 32.0;
 	public static final double ATTACK_RADIUS = 20.0;
+	/** Mode Attack langsung menyerang mob hostile yang terlihat dalam jarak ini dari pemain. */
+	public static final double ENGAGE_RADIUS = 12.0;
 
 	private AriseConfig() {
 	}

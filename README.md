@@ -1,8 +1,8 @@
-# Arise 1.0.3
+# Arise 1.0.4
 
 Mod Fabric bergaya Vanilla+: kalahkan mob, bangkitkan sebagai pasukan bayangan, lalu perintah mereka satu per satu.
 
-**Status: kandidat Stable.** Label Stable menunggu checklist pengujian 1.0.3 di bawah selesai.
+**Status: kandidat Stable.** Lihat "Pengujian yang belum selesai" di bagian bawah.
 
 ## Fitur
 - Shadow Extraction: 3 percobaan, peluang menurun seiring waktu, 11 jenis mob.
@@ -25,6 +25,15 @@ Mod Fabric bergaya Vanilla+: kalahkan mob, bangkitkan sebagai pasukan bayangan, 
 | Fabric Loader | 0.20.1 |
 | Fabric API | 0.170.0+26.3 |
 | Java | 25 |
+
+## Arise 1.0.4
+- Iron Golem dan Snow Golem tidak menyerang bayangan; Villager (dan Wandering Trader) tidak kabur.
+- Mode Attack langsung menyerang mob hostile yang terlihat dalam 12 block dari pemain. Enderman, Piglin, dan Zombified Piglin yang tenang serta Warden tidak diserang duluan. Guard tetap 10 block dari posnya.
+- Creeper bayangan bermuatan menampilkan aura petir.
+- Bayangan hampir hitam pekat dengan mata biru menyala. Lapisan luar Drowned, pakaian Stray, dan pakaian profesi Zombie Villager disembunyikan.
+- Jejak asap halus saat berjalan, percikan biru saat menyerang.
+- Lingkaran bayangan membuka dan menutup bertahap.
+- Gerakan diam berbeda untuk tiap jenis.
 
 ## Arise 1.0.3 — Stable Release (kandidat)
 
@@ -71,17 +80,6 @@ buka lagi, lalu cocokkan jumlah, jenis, perlengkapan, dan mode di panel K.
 - Semua bayangan ditarik saat pemilik mati, keluar, atau pindah dimensi, termasuk yang Guard.
 - Bayangan Guard di chunk yang tidak termuat otomatis tersimpan.
 
-### Checklist 1.0.3 (belum diuji)
-- [x] Ekstraksi 3 kesempatan; gagal membuka loot tepat satu kali
-- [x] Ritual tertunda bertahan setelah Minecraft ditutup
-- [x] `/arise recover` tidak menggandakan item
-- [x] Data, perlengkapan, dan mode bayangan bertahan setelah restart
-- [x] Guard tidak meninggalkan radius; Attack tetap mengikuti
-- [ ] Summon 1, 3, 8, 15 di area luas dan sempit
-- [x] Pindah dimensi dan chunk tanpa entity ganda
-- [ ] Melepas mod dari salinan world: tidak rusak, loot tidak hilang
-- [x] Multiplayer
-
 ## Perubahan 1.0.2
 - Lingkaran bayangan bergaya piksel, transparan, dengan tepi biru menyala.
 - Shadow Storage menjadi **Shadow Preservation**: 15 slot, 5 kolom, bisa digulir, pilih yang disummon, lepaskan bayangan.
@@ -105,7 +103,7 @@ Mob yang didukung: Zombie, Husk, Drowned, Zombie Villager, Skeleton, Stray, With
 
     ./gradlew build          (Windows: gradlew.bat build)
 
-Hasil: `build/libs/arise-1.0.3.jar` (jangan pakai `-sources.jar`).
+Hasil: `build/libs/arise-1.0.4.jar` (jangan pakai `-sources.jar`).
 
 **Lewat GitHub** (tanpa memasang JDK): unggah isi folder ini ke repository baru, buka tab *Actions*,
 tunggu workflow `build`, lalu unduh *Artifacts*.
@@ -113,7 +111,7 @@ tunggu workflow `build`, lalu unduh *Artifacts*.
 Kalau gagal, kirim log error lengkapnya.
 
 ## Instalasi
-Pasang Fabric Loader untuk 26.3, lalu taruh `arise-1.0.3.jar` dan Fabric API di folder `mods`.
+Pasang Fabric Loader untuk 26.3, lalu taruh `arise-1.0.4.jar` dan Fabric API di folder `mods`.
 Untuk multiplayer, server dan setiap client memerlukan keduanya.
 
 ## Cara bermain
@@ -142,22 +140,19 @@ Peluang dan durasi diatur di `src/main/java/arisemod/config/AriseConfig.java`.
 - **Sebelum menghapus mod**, jalankan `/arise recover all` (lihat bagian 1.0.3).
 
 ## Keterbatasan prototype
-- Creeper bermuatan tetap meledak lebih kuat, tetapi tidak menampilkan aura petirnya.
-- Iron Golem dan Snow Golem masih bisa menyerang bayangan; villager bisa kabur darinya.
+- Armor dan senjata yang dipakai bayangan tetap berwarna asli.
 - Bayangan tidak menyerang pemain (tanpa PvP).
 - Teks GUI berbahasa Indonesia.
 
-## Riwayat pengujian (sampai 1.0.2)
-Tanda centang mencerminkan hasil pengujian sebelum 1.0.3. Gunakan salinan world saat menguji.
+## Pengujian yang belum selesai
+Bagian ini hanya memuat item yang belum lulus; item yang sudah dicentang dihapus pada update berikutnya.
+Gunakan salinan world.
 
-- [x] Mod termuat di 26.3
-- [x] Panel muncul untuk Zombie, Skeleton, Creeper
-- [x] Gagal mengurangi kesempatan; 3x gagal menjatuhkan loot satu kali
-- [x] Berhasil: kelima tahap animasi berjalan dan bayangan tersimpan
-- [x] Model bayangan tampak gelap (mixin kosmetik; jika tidak, game tetap jalan)
-- [x] R memanggil dan menarik; K membuka storage
-- [x] Kapasitas berhenti di 6/6
-- [x] Data bertahan setelah keluar-masuk; tidak ada loot atau entity ganda
-- [x] Creeper bayangan tidak merusak block
-- [ ] Menghapus mod dari salinan world tidak merusaknya
-- [x] Multiplayer: pemain lain tidak bisa memakai ritualmu
+- [ ] Summon 1, 3, 8, 15 di area luas dan sempit
+- [ ] Melepas mod dari salinan world: tidak rusak, loot tidak hilang
+- [ ] 1.0.4: golem dan villager mengabaikan bayangan
+- [ ] 1.0.4: mode Attack menyerang hostile dalam 12 block tanpa dipancing
+- [ ] 1.0.4: aura Charged Creeper terlihat
+- [ ] 1.0.4: mata biru tepat di wajah pada semua jenis (termasuk baby) dan Drowned seluruhnya gelap
+- [ ] 1.0.4: partikel jalan/serang dan gerakan diam terlihat, tanpa lag saat 15 bayangan
+- [ ] 1.0.4: lingkaran summon dan recall membuka-menutup bertahap

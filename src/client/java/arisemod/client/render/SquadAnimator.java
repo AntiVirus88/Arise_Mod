@@ -18,6 +18,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
+import arisemod.Arise;
 import arisemod.config.AriseConfig;
 import arisemod.data.ShadowType;
 import arisemod.network.AriseNetwork;
@@ -42,6 +43,7 @@ public final class SquadAnimator {
 		float ownerRadius;
 	}
 
+	private static final int CLOSE_TICKS = 10;
 	private static final List<Squad> SQUADS = new ArrayList<>();
 	private static ClientLevel currentLevel;
 
@@ -87,6 +89,7 @@ public final class SquadAnimator {
 	private static Mob ghost(ClientLevel level, AriseNetwork.Member member, Vec3 pos) {
 		Mob mob = AwakeningAnimator.spawn(level, member.mob(), member.baby(), pos, GhostRegistry.SHADOW_TINT);
 		if (mob == null) return null;
+		if (member.powered()) mob.setAttached(Arise.POWERED, true);
 		switch (ShadowType.byName(member.mob())) {
 			case SKELETON, STRAY -> mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
 			case WITHER_SKELETON -> mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
@@ -106,7 +109,7 @@ public final class SquadAnimator {
 		for (var it = SQUADS.iterator(); it.hasNext(); ) {
 			Squad squad = it.next();
 			squad.age++;
-			if (squad.age >= (squad.summon ? AriseConfig.SUMMON_TICKS : AriseConfig.RECALL_TICKS)) {
+			if (squad.age >= (squad.summon ? AriseConfig.SUMMON_TICKS : AriseConfig.RECALL_TICKS) + CLOSE_TICKS) {
 				squad.units.forEach(unit -> AwakeningAnimator.remove(unit.ghost));
 				it.remove();
 				continue;
@@ -117,15 +120,24 @@ public final class SquadAnimator {
 				if (squad.summon) summonStep(level, squad, unit, owner);
 				else recallStep(level, squad, unit, owner);
 			}
-			squad.ownerRadius = squad.summon ? ownerRadius(squad.age) : 0;
+			squad.ownerRadius = ownerRadius(squad.summon, squad.age);
 		}
 	}
 
-	/** Membesar saat dibuka, bertahan saat menyebar, lalu menyusut. */
-	private static float ownerRadius(int t) {
-		if (t < AriseConfig.SUMMON_OPEN_END) return 2.2F * AwakeningAnimator.ease(t / (float) AriseConfig.SUMMON_OPEN_END);
-		if (t < AriseConfig.SUMMON_SPREAD_END) return 2.2F;
-		return 2.2F * Math.max(0, 1 - (t - AriseConfig.SUMMON_SPREAD_END) / 10.0F);
+	/** Membuka bertahap, bertahan, lalu menutup bertahap. */
+	private static float ownerRadius(boolean summon, int t) {
+		int start = summon ? 0 : AriseConfig.RECALL_SINK_END;
+		int end = summon ? AriseConfig.SUMMON_TICKS : AriseConfig.RECALL_TICKS;
+		float max = summon ? 2.2F : 1.4F;
+		return max * Math.min(opening(t - start), closing(t - end));
+	}
+
+	private static float opening(int ticks) {
+		return AwakeningAnimator.ease(Math.clamp(ticks / (float) CLOSE_TICKS, 0.0F, 1.0F));
+	}
+
+	private static float closing(int ticks) {
+		return 1.0F - opening(ticks);
 	}
 
 	private static void summonStep(ClientLevel level, Squad squad, Unit unit, Entity owner) {
@@ -134,11 +146,12 @@ public final class SquadAnimator {
 			unit.radius = 0;
 			if (owner != null) unit.circle = unit.previous = owner.position();
 		} else if (t <= AriseConfig.SUMMON_SPREAD_END) {
-			unit.radius = 0.7F;
+			unit.radius = 0.7F * opening(t - AriseConfig.SUMMON_OPEN_END + 2);
 			int left = AriseConfig.SUMMON_SPREAD_END - t + 1;
 			unit.circle = unit.circle.lerp(unit.spot, 1.0 / left);
-		} else {
+		} else if (t < AriseConfig.SUMMON_TICKS) {
 			unit.circle = unit.spot;
+			unit.radius = 0.7F;
 			if (unit.ghost == null) {
 				unit.ghost = ghost(level, unit.info, unit.spot.add(0, -2, 0));
 			}
@@ -146,13 +159,18 @@ public final class SquadAnimator {
 					/ (float) (AriseConfig.SUMMON_TICKS - AriseConfig.SUMMON_SPREAD_END));
 			move(unit.ghost, unit.spot.add(0, -2.0 * (1 - rise), 0));
 			if (t % 3 == 0) AwakeningAnimator.particles(level, unit.spot, 1, 0.06);
+		} else {
+			// Entity asli sudah ada; tinggal menutup lingkarannya.
+			AwakeningAnimator.remove(unit.ghost);
+			unit.ghost = null;
+			unit.radius = 0.7F * closing(t - AriseConfig.SUMMON_TICKS);
 		}
 	}
 
 	private static void recallStep(ClientLevel level, Squad squad, Unit unit, Entity owner) {
 		int t = squad.age;
 		if (t <= AriseConfig.RECALL_SINK_END) {
-			unit.radius = 0.7F;
+			unit.radius = 0.7F * opening(t + 3);
 			float sink = AwakeningAnimator.ease(t / (float) AriseConfig.RECALL_SINK_END);
 			move(unit.ghost, unit.spot.add(0, -2.0 * sink, 0));
 			if (t % 3 == 0) AwakeningAnimator.particles(level, unit.spot, 1, 0.04);
@@ -163,7 +181,7 @@ public final class SquadAnimator {
 		if (owner == null) return;
 		int left = Math.max(1, AriseConfig.RECALL_TICKS - t);
 		unit.circle = unit.circle.lerp(owner.position(), 1.0 / left);
-		unit.radius = 0.7F * Math.min(1.0F, left / 6.0F);
+		unit.radius = t >= AriseConfig.RECALL_TICKS ? 0 : 0.7F * Math.min(1.0F, left / 8.0F);
 	}
 
 	private static void move(Mob ghost, Vec3 to) {
