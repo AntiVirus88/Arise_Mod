@@ -15,9 +15,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.skeleton.Bogged;
 import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 import arisemod.Arise;
 import arisemod.data.ShadowRecord;
@@ -32,6 +33,16 @@ public final class ShadowFactory {
 
 	public static EntityType<?> entityType(ShadowType type) {
 		return BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(type.id));
+	}
+
+	public static EntityType<?> vanillaType(String id) {
+		return BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(id));
+	}
+
+	/** Senjata bawaan spesies, atau stack kosong. */
+	public static ItemStack weapon(ShadowType type) {
+		return type.weapon == null ? ItemStack.EMPTY
+				: new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(type.weapon)));
 	}
 
 	/** Hanya tipe yang terdaftar di ShadowType; varian lain tidak termasuk. */
@@ -49,7 +60,9 @@ public final class ShadowFactory {
 		}
 		boolean baby = mob instanceof Zombie zombie && zombie.isBaby();
 		boolean powered = mob instanceof Creeper creeper && creeper.isPowered();
-		return new ShadowRecord(UUID.randomUUID(), typeOf(mob), baby, powered, equipment, mob.getMaxHealth());
+		ShadowRecord record = new ShadowRecord(UUID.randomUUID(), typeOf(mob), baby, powered, equipment, mob.getMaxHealth());
+		if (mob instanceof Bogged bogged && bogged.isSheared()) record.traits.put("sheared", "true");
+		return record;
 	}
 
 	public static Mob create(ServerLevel level, ShadowRecord record, UUID owner) {
@@ -62,13 +75,12 @@ public final class ShadowFactory {
 		for (int i = 0; i < SLOTS.length && i < record.equipment.size(); i++) {
 			mob.setItemSlot(SLOTS[i], record.equipment.get(i).copy());
 		}
-		if (mob.getMainHandItem().isEmpty()) {
-			if (record.type == ShadowType.SKELETON || record.type == ShadowType.STRAY) {
-				mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
-			} else if (record.type == ShadowType.WITHER_SKELETON) {
-				mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
-			}
+		if (mob.getMainHandItem().isEmpty() && record.type.weapon != null) {
+			mob.setItemSlot(EquipmentSlot.MAINHAND, weapon(record.type));
 		}
+		if (mob instanceof Bogged bogged && record.traits.containsKey("sheared")) bogged.setSheared(true);
+		// Vindicator bayangan tidak boleh ikut raid, agar raid tetap bisa selesai.
+		if (mob instanceof Raider raider) raider.setCanJoinRaid(false);
 
 		AttributeInstance maxHealth = mob.getAttribute(Attributes.MAX_HEALTH);
 		if (maxHealth != null) maxHealth.setBaseValue(record.maxHealth);

@@ -19,6 +19,11 @@ public final class IdleMotion {
 			case BLAZE -> motion(0, 0, 0, 0.12F * positive(t, 50));
 			case WITHER_SKELETON -> motion(15 * wave(t, 130), 6 * wave(t, 80), 0, 0);
 			case ZOMBIE_VILLAGER -> motion(0, 10 * wave(t, 60), 2 * wave(t, 120), 0);
+			case CAVE_SPIDER -> motion(12 * wave(t, 40), 0, 0, 0.02F * positive(t, 16));
+			case BOGGED -> motion(20 * wave(t, 140), 0, 3 * wave(t, 90), 0);
+			case PARCHED -> motion(25 * wave(t, 110), 4 * wave(t, 95), 0, 0);
+			case VINDICATOR -> motion(12 * wave(t, 80), 0, 0, 0);
+			case ZOMBIFIED_PIGLIN -> motion(0, 8 * wave(t, 75), 2 * wave(t, 150), 0);
 		};
 	}
 

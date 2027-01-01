@@ -11,7 +11,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -22,6 +21,7 @@ import arisemod.Arise;
 import arisemod.config.AriseConfig;
 import arisemod.data.ShadowType;
 import arisemod.network.AriseNetwork;
+import arisemod.shadow.ShadowFactory;
 
 /** Animasi summon dan recall pasukan. Hanya visual; entity asli diatur server. */
 public final class SquadAnimator {
@@ -90,12 +90,8 @@ public final class SquadAnimator {
 		Mob mob = AwakeningAnimator.spawn(level, member.mob(), member.baby(), pos, GhostRegistry.SHADOW_TINT);
 		if (mob == null) return null;
 		if (member.powered()) mob.setAttached(Arise.POWERED, true);
-		switch (ShadowType.byName(member.mob())) {
-			case SKELETON, STRAY -> mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
-			case WITHER_SKELETON -> mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
-			default -> {
-			}
-		}
+		ItemStack weapon = ShadowFactory.weapon(ShadowType.byName(member.mob()));
+		if (!weapon.isEmpty()) mob.setItemSlot(EquipmentSlot.MAINHAND, weapon);
 		return mob;
 	}
 

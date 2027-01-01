@@ -1,5 +1,6 @@
 package arisemod.debug;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.google.gson.JsonElement;
@@ -10,9 +11,19 @@ import com.mojang.serialization.JsonOps;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
+import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
 
 import arisemod.Arise;
 import arisemod.data.AriseData;
+import arisemod.data.ShadowRecord;
+import arisemod.data.ShadowType;
+import arisemod.mixin.MobGoalsAccessor;
+import arisemod.shadow.ShadowAi;
+import arisemod.shadow.ShadowFactory;
+import arisemod.shadow.ai.GoalPolicy;
+import arisemod.shadow.ai.VanillaCompat;
 
 /** Hanya untuk CI (variabel ARISE_SELFTEST): audit mixin dan simpan/muat data di Minecraft asli. */
 public final class SelfTest {
@@ -43,6 +54,11 @@ public final class SelfTest {
 		JsonElement saved = AriseData.CODEC.encodeStart(ops, first).getOrThrow();
 		AriseData second = AriseData.CODEC.parse(ops, saved).getOrThrow();
 		check(second, owner, "muat ulang");
+		second.shadows(owner).get(0).traits.put("sheared", "true");
+		JsonElement withTraits = AriseData.CODEC.encodeStart(ops, second).getOrThrow();
+		require("true".equals(AriseData.CODEC.parse(ops, withTraits).getOrThrow().shadows(owner).get(0).traits.get("sheared")),
+				"traits harus tersimpan");
+		checkSpecies(server, owner);
 		require(saved.toString().contains("BUKAN_TIPE"), "entri tak dikenal harus tetap tersimpan");
 		Arise.LOGGER.info("ARISE_SELFTEST OK");
 	}
@@ -54,6 +70,31 @@ public final class SelfTest {
 		require(data.rituals.isEmpty(), step + ": ritual yang bayangannya sudah ada harus ditutup");
 		require(data.shadows(owner).get(0).equipment.size() == 1
 				&& !data.shadows(owner).get(0).equipment.get(0).isEmpty(), step + ": perlengkapan");
+	}
+
+	/** Semua spesies dibuat di server asli: AI terpasang, tanpa goal bentrok atau ganda. */
+	private static void checkSpecies(MinecraftServer server, UUID owner) {
+		require(GoalPolicy.conflicts("WaterAvoidingRandomStrollGoal") && GoalPolicy.conflicts("EndermanTakeBlockGoal")
+				&& !GoalPolicy.conflicts("ZombieAttackGoal") && !GoalPolicy.conflicts("SwellGoal"), "kebijakan goal");
+		for (ShadowType type : ShadowType.values()) {
+			ShadowRecord record = new ShadowRecord(UUID.randomUUID(), type, false, false, List.of(), 20.0F);
+			Mob mob = ShadowFactory.create(server.overworld(), record, owner);
+			require(mob != null && ShadowFactory.typeOf(mob) == type, type + ": entity");
+			GoalSelector goals = ((MobGoalsAccessor) mob).arise$goalSelector();
+			GoalSelector targets = ((MobGoalsAccessor) mob).arise$targetSelector();
+			int before = goals.getAvailableGoals().size();
+			ShadowAi.install(mob, owner, record);
+			List<String> names = goals.getAvailableGoals().stream()
+					.map(wrapped -> wrapped.getGoal().getClass().getSimpleName()).toList();
+			Arise.LOGGER.info("ARISE goals {}: {}", type, names);
+			require(goals.getAvailableGoals().size() == before, type + ": goal ganda");
+			require(targets.getAvailableGoals().size() == 1, type + ": target goal");
+			require(names.stream().noneMatch(GoalPolicy::conflicts), type + ": goal bentrok " + names);
+			require(VanillaCompat.canAttack(goals), type + ": tidak bisa menyerang");
+			if ("bow".equals(type.weapon)) {
+				require(VanillaCompat.has(goals, RangedBowAttackGoal.class), type + ": goal busur");
+			}
+		}
 	}
 
 	private static void require(boolean ok, String what) {

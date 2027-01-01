@@ -11,6 +11,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 
 import arisemod.shadow.ShadowRules;
 
@@ -26,6 +27,9 @@ abstract class MobMixin {
 	/** Iron Golem juga menetapkan target saat tersenggol, tanpa lewat canAttack. */
 	@Inject(method = "setTarget", at = @At("HEAD"), cancellable = true)
 	private void arise$noFriendlyTarget(LivingEntity target, CallbackInfo ci) {
-		if (ShadowRules.isShadow(target) && ShadowRules.ignoresShadows((Mob) (Object) this)) ci.cancel();
+		Mob self = (Mob) (Object) this;
+		if (ShadowRules.isShadow(target) && ShadowRules.ignoresShadows(self)) ci.cancel();
+		// Apa pun AI spesiesnya, bayangan tidak pernah menarget pemain atau sekutu.
+		if (ShadowRules.isShadow(self) && (target instanceof Player || ShadowRules.isShadow(target))) ci.cancel();
 	}
 }
