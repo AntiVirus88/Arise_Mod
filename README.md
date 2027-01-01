@@ -1,4 +1,4 @@
-# Arise 1.0.4
+# Arise 1.0.5
 
 Mod Fabric bergaya Vanilla+: kalahkan mob, bangkitkan sebagai pasukan bayangan, lalu perintah mereka satu per satu.
 
@@ -25,6 +25,19 @@ Mod Fabric bergaya Vanilla+: kalahkan mob, bangkitkan sebagai pasukan bayangan, 
 | Fabric Loader | 0.20.1 |
 | Fabric API | 0.170.0+26.3 |
 | Java | 25 |
+
+## Arise 1.0.5
+Fokus keamanan data dan kestabilan.
+
+- Transaksi loot langsung ditulis ke disk, sehingga data tidak tertinggal dari dunia setelah crash.
+- Jika dunia mundur setelah crash: ritual yang mobnya hidup lagi dibatalkan, dan loot ritual yang sudah menjadi bayangan tidak diberikan ulang.
+- Hopper dan hopper minecart tidak bisa mengambil loot selama ritual berlangsung.
+- Data divalidasi dan dimigrasikan (versi 2). Tipe bayangan atau item yang tidak dikenali disimpan utuh, tidak diubah menjadi Zombie.
+- Cadangan otomatis `data/arise/shadows.dat.bak` dan `.bak2` setiap server dinyalakan.
+- Guard: keluar dari radius 10 block berarti berhenti bertarung dan pulang; dipindahkan bila tersangkut 5 detik atau lebih dari 14 block.
+- CI menyalakan server asli untuk memeriksa mixin server serta simpan/muat data.
+
+**Memulihkan data:** tutup world, salin `shadows.dat.bak` menjadi `shadows.dat`, lalu buka lagi. Loot yang sudah diambil sejak cadangan itu tidak kembali.
 
 ## Arise 1.0.4
 - Iron Golem dan Snow Golem tidak menyerang bayangan; Villager (dan Wandering Trader) tidak kabur.
@@ -75,7 +88,7 @@ Simpan beberapa jenis bayangan (termasuk yang memegang senjata), atur mode berbe
 buka lagi, lalu cocokkan jumlah, jenis, perlengkapan, dan mode di panel K.
 
 ### Keterbatasan
-- Hopper di bawah lokasi kematian tetap bisa menyedot item yang terkunci.
+- Hopper di bawah lokasi kematian tetap bisa menyedot item yang terkunci (diperbaiki di 1.0.5).
 - Profesi Zombie Villager tidak dipertahankan.
 - Semua bayangan ditarik saat pemilik mati, keluar, atau pindah dimensi, termasuk yang Guard.
 - Bayangan Guard di chunk yang tidak termuat otomatis tersimpan.
@@ -103,7 +116,7 @@ Mob yang didukung: Zombie, Husk, Drowned, Zombie Villager, Skeleton, Stray, With
 
     ./gradlew build          (Windows: gradlew.bat build)
 
-Hasil: `build/libs/arise-1.0.4.jar` (jangan pakai `-sources.jar`).
+Hasil: `build/libs/arise-1.0.5.jar` (jangan pakai `-sources.jar`).
 
 **Lewat GitHub** (tanpa memasang JDK): unggah isi folder ini ke repository baru, buka tab *Actions*,
 tunggu workflow `build`, lalu unduh *Artifacts*.
@@ -111,7 +124,7 @@ tunggu workflow `build`, lalu unduh *Artifacts*.
 Kalau gagal, kirim log error lengkapnya.
 
 ## Instalasi
-Pasang Fabric Loader untuk 26.3, lalu taruh `arise-1.0.4.jar` dan Fabric API di folder `mods`.
+Pasang Fabric Loader untuk 26.3, lalu taruh `arise-1.0.5.jar` dan Fabric API di folder `mods`.
 Untuk multiplayer, server dan setiap client memerlukan keduanya.
 
 ## Cara bermain
@@ -148,11 +161,12 @@ Peluang dan durasi diatur di `src/main/java/arisemod/config/AriseConfig.java`.
 Bagian ini hanya memuat item yang belum lulus; item yang sudah dicentang dihapus pada update berikutnya.
 Gunakan salinan world.
 
-- [x] Summon 1, 3, 8, 15 di area luas dan sempit
 - [ ] Melepas mod dari salinan world: tidak rusak, loot tidak hilang
 - [ ] 1.0.4: golem dan villager mengabaikan bayangan
-- [x] 1.0.4: mode Attack menyerang hostile dalam 12 block tanpa dipancing
-- [x] 1.0.4: aura Charged Creeper terlihat
-- [x] 1.0.4: mata biru tepat di wajah pada semua jenis (termasuk baby) dan Drowned seluruhnya gelap
-- [x] 1.0.4: partikel jalan/serang dan gerakan diam terlihat, tanpa lag saat 15 bayangan
-- [x] 1.0.4: lingkaran summon dan recall membuka-menutup bertahap
+- [ ] Data bayangan 1.0.4 tetap utuh setelah update (jumlah, perlengkapan, mode)
+- [ ] Simpan/muat: tutup Minecraft saat ritual tertunda, buka lagi, loot dan percobaan sama
+- [ ] Crash: matikan paksa Minecraft tepat setelah membunuh mob, lalu setelah ekstraksi berhasil; tidak ada bayangan atau item ganda
+- [ ] Hopper di bawah loot tidak mengambil apa pun sampai ritual selesai
+- [ ] Guard dipancing keluar radius: kembali ke pos
+- [ ] Multiplayer: pemain lain tidak bisa mengambil loot terkunci, memakai ritual, atau memerintah bayanganmu
+- [ ] Mod removal: `/arise recover all`, lepas mod, item bisa diambil dan world tetap normal

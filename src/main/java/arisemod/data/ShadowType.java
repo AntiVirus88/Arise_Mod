@@ -26,6 +26,14 @@ public enum ShadowType {
 		this.icon = icon;
 	}
 
+	/** @return null untuk nama tak dikenal; dipakai saat membaca data. */
+	public static ShadowType find(String name) {
+		for (ShadowType type : values()) {
+			if (type.name().equals(name)) return type;
+		}
+		return null;
+	}
+
 	public static ShadowType byName(String name) {
 		for (ShadowType type : values()) {
 			if (type.name().equals(name)) return type;

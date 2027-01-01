@@ -29,6 +29,8 @@ import net.minecraft.network.codec.ByteBufCodecs;
 
 import arisemod.command.AriseCommands;
 import arisemod.data.AriseData;
+import arisemod.data.DataBackup;
+import arisemod.debug.SelfTest;
 import arisemod.data.ShadowMode;
 import arisemod.network.AriseNetwork;
 import arisemod.ritual.HeldLoot;
@@ -70,14 +72,19 @@ public class Arise implements ModInitializer {
 				(payload, context) -> ShadowManager.command(context.player(), payload.id(), ShadowMode.byName(payload.mode())));
 		AriseCommands.register();
 
+		ServerLifecycleEvents.SERVER_STARTING.register(DataBackup::rotate);
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			if (SelfTest.enabled()) SelfTest.run(server);
 			AriseData data = AriseData.get(server);
 			data.resetTransientStates();
 			if (!data.rituals.isEmpty()) {
 				LOGGER.warn("{} ritual masih menahan loot. Jalankan /arise recover all sebelum melepas mod.", data.rituals.size());
 			}
 		});
-		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> HeldLoot.onLoad(entity));
+		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+			HeldLoot.onLoad(entity);
+			RitualManager.onEntityLoad(entity);
+		});
 		ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> HeldLoot.onUnload(entity));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			ShadowManager.reset();
@@ -86,6 +93,7 @@ public class Arise implements ModInitializer {
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			RitualManager.discardStaleCapture();
+			RitualManager.cancelResurrected(server);
 			ShadowManager.tick(server);
 			if (server.getTickCount() % 20 == 0) RitualManager.tickExpiry(server);
 		});
@@ -95,6 +103,8 @@ public class Arise implements ModInitializer {
 			ShadowManager.sync(player);
 			long pending = AriseData.get(server).rituals.values().stream()
 					.filter(r -> r.owner.equals(player.getUUID())).count();
+			int unknown = AriseData.get(server).unknownCount(player.getUUID());
+			if (unknown > 0) player.sendSystemMessage(Component.translatable("message.arise.unknown", unknown));
 			if (pending > 0) player.sendSystemMessage(Component.translatable("message.arise.pending", pending));
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ShadowManager.recallAll(server, handler.getPlayer().getUUID()));

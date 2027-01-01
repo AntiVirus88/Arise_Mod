@@ -14,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 
 import arisemod.Arise;
 import arisemod.data.AriseData;
-import arisemod.data.RitualRecord;
 
 /**
  * Loot yang ditahan tetap berupa ItemEntity vanilla di dunia, hanya dikunci.
@@ -50,9 +49,19 @@ public final class HeldLoot {
 				LOADED.remove(item);
 				continue;
 			}
-			RitualRecord ritual = data.rituals.get(ritualOf(item));
-			if (ritual == null) free(item);
-			else item.setPickUpDelay(LOCK_TICKS);
+			UUID id = ritualOf(item);
+			if (data.rituals.containsKey(id)) {
+				item.setPickUpDelay(LOCK_TICKS);
+				continue;
+			}
+			List<ItemStack> keep = data.consumedKeep(id);
+			if (keep == null || keep.stream().anyMatch(stack -> ItemStack.matches(stack, item.getItem()))) {
+				free(item);
+			} else {
+				// Ritual ini sudah menjadi bayangan (dunia sempat mundur): jangan beri loot lagi.
+				LOADED.remove(item);
+				item.discard();
+			}
 		}
 	}
 

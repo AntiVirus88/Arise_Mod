@@ -11,5 +11,6 @@
 	"message.arise.attack": "%s mengikutimu",
 	"message.arise.status": "Bayangan: %s, ritual tertunda: %s",
 	"message.arise.recovered": "%s ritual dipulihkan",
-	"message.arise.pending": "Ada %s ritual tertunda. Ketik /arise status"
+	"message.arise.pending": "Ada %s ritual tertunda. Ketik /arise status",
+	"message.arise.unknown": "%s data bayangan tidak dikenali. Datanya tetap disimpan dan memakai slot."
 }

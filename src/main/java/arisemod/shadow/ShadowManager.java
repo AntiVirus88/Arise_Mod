@@ -73,7 +73,7 @@ public final class ShadowManager {
 			PENDING.remove(id);
 			WET.remove(id);
 			records.remove(record);
-			data.setDirty();
+			data.commit(player.level().getServer());
 			sync(player);
 			return;
 		}
@@ -96,6 +96,8 @@ public final class ShadowManager {
 		for (ShadowRecord record : data.shadows(player.getUUID())) {
 			if (!record.id.equals(id)) continue;
 			record.mode = mode;
+			record.returning = false;
+			record.stuckSeconds = 0;
 			if (mode == ShadowMode.GUARD) post(player, record);
 			Mob mob = LIVE.get(id);
 			if (mob != null) {
@@ -384,14 +386,44 @@ public final class ShadowManager {
 	private static void keepClose(ServerPlayer player, ShadowRecord record, Mob mob) {
 		double x = mob.getX(), y = mob.getY(), z = mob.getZ();
 		if (record.mode == ShadowMode.GUARD) {
-			if (mob.position().distanceTo(record.guardPos) <= AriseConfig.GUARD_STRAY_LIMIT) return;
+			double distance = mob.position().distanceTo(record.guardPos);
+			record.returning = GuardRules.returning(record.returning, distance);
+			if (!record.returning) {
+				record.stuckSeconds = 0;
+				record.lastPostDistance = distance;
+				return;
+			}
 			mob.setTarget(null);
-			mob.snapTo(record.guardPos.x, record.guardPos.y, record.guardPos.z, mob.getYRot(), mob.getXRot());
-			if (!player.level().noCollision(mob)) mob.snapTo(x, y, z, mob.getYRot(), mob.getXRot());
+			record.stuckSeconds = distance < record.lastPostDistance - 0.5 ? 0 : record.stuckSeconds + 1;
+			record.lastPostDistance = distance;
+			if (GuardRules.shouldTeleport(distance, record.stuckSeconds)) {
+				backToPost(player.level(), record, mob);
+				record.stuckSeconds = 0;
+			}
 		} else if (mob.distanceTo(player) > AriseConfig.LEASH_DISTANCE && player.onGround()) {
 			mob.setTarget(null);
 			if (!place(player.level(), player, mob, List.of(), 0, 1)) mob.snapTo(x, y, z, mob.getYRot(), mob.getXRot());
 		}
+	}
+
+	/** Pindah ke pos Guard atau tempat aman di dekatnya; bila tidak ada, tetap di tempat. */
+	private static void backToPost(ServerLevel level, ShadowRecord record, Mob mob) {
+		BlockPos post = BlockPos.containing(record.guardPos);
+		if (!level.isLoaded(post)) return;
+		double x = mob.getX(), y = mob.getY(), z = mob.getZ();
+		int[][] offsets = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}};
+		for (int[] offset : offsets) {
+			for (int dy : new int[] {0, 1, -1}) {
+				BlockPos pos = post.offset(offset[0], dy, offset[1]);
+				if (!isSafeFloor(level, pos.below())) continue;
+				mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, mob.getYRot(), mob.getXRot());
+				if (level.noCollision(mob) && !level.containsAnyLiquid(mob.getBoundingBox())) {
+					mob.getNavigation().stop();
+					return;
+				}
+			}
+		}
+		mob.snapTo(x, y, z, mob.getYRot(), mob.getXRot());
 	}
 
 	public static void sync(MinecraftServer server, UUID owner) {

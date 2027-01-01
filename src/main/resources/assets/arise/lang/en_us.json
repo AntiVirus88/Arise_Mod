@@ -11,5 +11,6 @@
 	"message.arise.attack": "%s is following you",
 	"message.arise.status": "Shadows: %s, pending rituals: %s",
 	"message.arise.recovered": "Recovered %s ritual(s)",
-	"message.arise.pending": "You have %s pending ritual(s). Use /arise status"
+	"message.arise.pending": "You have %s pending ritual(s). Use /arise status",
+	"message.arise.unknown": "%s shadow record(s) could not be read. They are kept and still use slots."
 }

@@ -1,4 +1,4 @@
-import arisemod.ritual.ExtractionRules; import arisemod.shadow.Formation; import arisemod.ritual.ExtractionRules.Outcome; import arisemod.config.AriseConfig;
+import arisemod.ritual.ExtractionRules; import arisemod.shadow.Formation; import arisemod.shadow.GuardRules; import arisemod.data.DataRules; import arisemod.ritual.ExtractionRules.Outcome; import arisemod.config.AriseConfig;
 public class RulesTest { static int n; static void ok(boolean b){ n++; if(!b) throw new AssertionError("#"+n); }
  public static void main(String[] a){
   ok(ExtractionRules.resolve(0,0.49f,0.5f)==Outcome.SUCCESS); ok(ExtractionRules.resolve(0,0.5f,0.5f)==Outcome.RETRY);
@@ -15,4 +15,13 @@ public class RulesTest { static int n; static void ok(boolean b){ n++; if(!b) th
   for(int count=1;count<=15;count++){ var seen=new java.util.ArrayList<double[]>();
    for(int i=0;i<count;i++){ double[] o=Formation.preferred(i,count,137.0); double rad=Math.hypot(o[0],o[1]);
     ok(rad>=2.0-1e-9 && rad<=4.0+1e-9); for(double[] q:seen) ok(Math.hypot(o[0]-q[0],o[1]-q[1])>1.0); seen.add(o); } }
+  // Validasi data
+  ok(DataRules.maxHealth(Float.NaN)==20f); ok(DataRules.maxHealth(-1)==20f); ok(DataRules.maxHealth(1e9f)==1024f);
+  ok(DataRules.health(Float.POSITIVE_INFINITY,20)==20f); ok(DataRules.health(-5,20)==0f); ok(DataRules.health(30,20)==20f);
+  ok(DataRules.attempts(-1)==0); ok(DataRules.attempts(9)==3); ok(!DataRules.finite(0,Double.NaN,0));
+  var map=new java.util.LinkedHashMap<Integer,Integer>(); for(int i=0;i<300;i++) map.put(i,i); DataRules.trim(map,256);
+  ok(map.size()==256 && !map.containsKey(43) && map.containsKey(44));
+  // Wilayah Guard
+  ok(!GuardRules.returning(false,10.0)); ok(GuardRules.returning(false,10.1)); ok(GuardRules.returning(true,3.5));
+  ok(!GuardRules.returning(true,3.0)); ok(GuardRules.shouldTeleport(14.5,0)); ok(GuardRules.shouldTeleport(11,5)); ok(!GuardRules.shouldTeleport(11,4));
   System.out.println("lulus "+n+" assertion, peluang total="+win/(double)total); }}

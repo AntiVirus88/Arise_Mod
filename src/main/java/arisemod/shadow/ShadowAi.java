@@ -219,9 +219,9 @@ public final class ShadowAi {
 			if (record.mode == ShadowMode.GUARD) {
 				// Musuh dan bayangan sendiri harus tetap di wilayah penjagaan.
 				double radius = AriseConfig.GUARD_RADIUS;
-				return (threatens || hostile(other))
+				return !record.returning && (threatens || hostile(other))
 						&& other.position().distanceToSqr(record.guardPos) <= radius * radius
-						&& mob.position().distanceToSqr(record.guardPos) <= (radius + 2) * (radius + 2);
+						&& mob.position().distanceToSqr(record.guardPos) <= radius * radius;
 			}
 			boolean threat = threatens || other instanceof Enemy || player.getLastHurtByMob() == other;
 			double radius = AriseConfig.ATTACK_RADIUS;

@@ -38,7 +38,10 @@ public final class AriseConfig {
 
 	public static final double GUARD_RADIUS = 10.0;
 	/** Bayangan Guard yang tersangkut sejauh ini dipindahkan kembali ke posnya. */
-	public static final double GUARD_STRAY_LIMIT = 16.0;
+	public static final double GUARD_STRAY_LIMIT = 14.0;
+	/** Saat pulang, Guard baru boleh bertarung lagi setelah sedekat ini dengan pos. */
+	public static final double GUARD_HOME_RADIUS = 3.0;
+	public static final int GUARD_STUCK_SECONDS = 5;
 	/** Pos Guard yang lebih jauh dari ini saat summon dipindah ke posisi pemain. */
 	public static final double GUARD_RESUMMON_RANGE = 32.0;
 	public static final double ATTACK_RADIUS = 20.0;

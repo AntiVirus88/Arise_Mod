@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.UUIDUtil;
@@ -14,11 +15,13 @@ import net.minecraft.world.phys.Vec3;
 public final class ShadowRecord {
 	public static final Codec<ShadowRecord> CODEC = RecordCodecBuilder.create(i -> i.group(
 			UUIDUtil.STRING_CODEC.fieldOf("id").forGetter(r -> r.id),
-			Codec.STRING.fieldOf("type").forGetter(r -> r.type.name()),
+			// Tipe tak dikenal tidak boleh diam-diam menjadi Zombie.
+			Codec.STRING.comapFlatMap(ShadowRecord::parseType, ShadowType::name)
+					.fieldOf("type").forGetter(r -> r.type),
 			Codec.BOOL.fieldOf("baby").forGetter(r -> r.baby),
 			Codec.BOOL.fieldOf("powered").forGetter(r -> r.powered),
-			// orElse: item dari mod yang sudah dilepas tidak boleh menggagalkan seluruh data.
-			ItemStack.OPTIONAL_CODEC.orElse(ItemStack.EMPTY).listOf().fieldOf("equipment").forGetter(r -> r.equipment),
+			// Item tak dikenal membuat entri disimpan mentah oleh AriseData, bukan dikosongkan.
+			ItemStack.OPTIONAL_CODEC.listOf().fieldOf("equipment").forGetter(r -> r.equipment),
 			Codec.FLOAT.fieldOf("health").forGetter(r -> r.health),
 			Codec.FLOAT.fieldOf("max_health").forGetter(r -> r.maxHealth),
 			Codec.STRING.fieldOf("state").forGetter(r -> r.state.name()),
@@ -29,16 +32,21 @@ public final class ShadowRecord {
 			Vec3.CODEC.optionalFieldOf("guard_pos", Vec3.ZERO).forGetter(r -> r.guardPos),
 			Codec.STRING.optionalFieldOf("guard_dimension", "").forGetter(r -> r.guardDimension)
 	).apply(i, (id, type, baby, powered, equipment, health, maxHealth, state, timer, selected, mode, guardPos, guardDimension) -> {
-		ShadowRecord record = new ShadowRecord(id, ShadowType.byName(type), baby, powered, equipment, maxHealth);
-		record.health = health;
+		ShadowRecord record = new ShadowRecord(id, type, baby, powered, equipment, DataRules.maxHealth(maxHealth));
+		record.health = DataRules.health(health, record.maxHealth);
 		record.state = ShadowState.byName(state);
-		record.timer = timer;
+		record.timer = Math.max(0, timer);
 		record.selected = selected;
 		record.mode = ShadowMode.byName(mode);
-		record.guardPos = guardPos;
+		record.guardPos = DataRules.finite(guardPos.x, guardPos.y, guardPos.z) ? guardPos : Vec3.ZERO;
 		record.guardDimension = guardDimension;
 		return record;
 	}));
+
+	private static DataResult<ShadowType> parseType(String name) {
+		ShadowType type = ShadowType.find(name);
+		return type != null ? DataResult.success(type) : DataResult.error(() -> "Tipe bayangan tak dikenal: " + name);
+	}
 
 	public final UUID id;
 	public final ShadowType type;
@@ -57,6 +65,10 @@ public final class ShadowRecord {
 	/** Pusat penjagaan untuk mode Guard. */
 	public Vec3 guardPos = Vec3.ZERO;
 	public String guardDimension = "";
+	/** Tidak disimpan: status pulang ke pos Guard. */
+	public boolean returning;
+	public double lastPostDistance;
+	public int stuckSeconds;
 
 	public ShadowRecord(UUID id, ShadowType type, boolean baby, boolean powered, List<ItemStack> equipment, float maxHealth) {
 		this.id = id;

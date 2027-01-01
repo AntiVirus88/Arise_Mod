@@ -21,11 +21,13 @@ public final class RitualRecord {
 			Codec.INT.fieldOf("age").forGetter(r -> r.age),
 			ShadowRecord.CODEC.fieldOf("shadow").forGetter(r -> r.shadow),
 			// Hanya terisi untuk ritual yang dibuat sebelum 1.0.3; loot baru ada di dunia (HeldLoot).
-			ItemStack.OPTIONAL_CODEC.orElse(ItemStack.EMPTY).listOf().optionalFieldOf("drops", List.of()).forGetter(r -> r.drops)
-	).apply(i, (id, owner, pos, dimension, used, age, shadow, drops) -> {
+			ItemStack.OPTIONAL_CODEC.listOf().optionalFieldOf("drops", List.of()).forGetter(r -> r.drops),
+			Codec.STRING.optionalFieldOf("victim", "").forGetter(r -> r.victim)
+	).apply(i, (id, owner, pos, dimension, used, age, shadow, drops, victim) -> {
 		RitualRecord record = new RitualRecord(id, owner, pos, dimension, shadow, drops);
-		record.attemptsUsed = used;
-		record.age = age;
+		record.attemptsUsed = DataRules.attempts(used);
+		record.age = Math.max(0, age);
+		record.victim = victim;
 		return record;
 	}));
 
@@ -37,6 +39,8 @@ public final class RitualRecord {
 	public final List<ItemStack> drops;
 	public int attemptsUsed;
 	public int age;
+	/** UUID mob yang mati; bila ia hidup lagi (rollback crash), ritual dibatalkan. */
+	public String victim = "";
 
 	public RitualRecord(UUID id, UUID owner, Vec3 pos, String dimension, ShadowRecord shadow, List<ItemStack> drops) {
 		this.id = id;
