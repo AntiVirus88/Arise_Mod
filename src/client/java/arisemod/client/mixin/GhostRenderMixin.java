@@ -54,7 +54,7 @@ abstract class GhostRenderMixin {
 		float[] idle = state.getData(GhostRegistry.IDLE);
 		if (idle == null) return;
 		pose.translate(0.0F, idle[3], 0.0F);
-		pose.mulPose(Axis.ZP.rotationDegrees(idle[2]));
+		pose.rotateDegrees(Axis.ZP, idle[2]);
 	}
 
 	@Inject(method = "getModelTint(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)I",
