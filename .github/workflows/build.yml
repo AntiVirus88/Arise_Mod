@@ -14,7 +14,7 @@ jobs:
       - name: Uji aturan inti
         run: |
           S=src/main/java/arisemod
-          javac -d /tmp/rules $S/config/AriseConfig.java $S/ritual/ExtractionRules.java $S/data/ShadowType.java $S/shadow/Formation.java tools/RulesTest.java
+          javac -d /tmp/rules $S/config/AriseConfig.java $S/ritual/ExtractionRules.java $S/data/ShadowType.java $S/shadow/Formation.java $S/shadow/GuardRules.java $S/data/DataRules.java tools/RulesTest.java
           java -cp /tmp/rules RulesTest
       - run: chmod +x ./gradlew
       - run: ./gradlew build
@@ -22,6 +22,22 @@ jobs:
         with:
           name: Artifacts
           path: build/libs/
+      # Menyalakan server asli: audit semua mixin server dan uji simpan/muat data.
+      # Baris eula=true berarti menyetujui EULA Minecraft di runner CI ini.
+      - name: Uji server
+        env:
+          ARISE_SELFTEST: "1"
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt
+          ./gradlew runServer --no-daemon > server.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 120); do
+            if grep -q 'ARISE_SELFTEST OK' server.log || ! kill -0 $pid 2>/dev/null; then break; fi
+            if grep -qE 'Failed to start the minecraft server|This crash report has been saved' server.log; then break; fi
+            sleep 5
+          done
+          grep -E 'ARISE|Arise|ERROR|Exception|Caused by|Done \(' server.log | head -60 || true
+          grep -q 'ARISE_SELFTEST OK' server.log
       # Hanya untuk tag v*: lampirkan jar ke GitHub Release.
       - name: GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
