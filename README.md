@@ -103,12 +103,12 @@ Peluang dan durasi diatur di `src/main/java/arisemod/config/AriseConfig.java`.
 Bagian ini hanya memuat item yang belum lulus; item yang sudah dicentang dihapus pada update berikutnya.
 Gunakan salinan world.
 
-- [ ] Melepas mod dari salinan world: tidak rusak, loot tidak hilang
-- [ ] 16 jenis: ekstraksi berhasil dan gagal, loot terlindungi, summon dan recall
-- [ ] 11 jenis lama masih menyerang, Guard, dan Attack seperti sebelumnya
+- [x] Melepas mod dari salinan world: tidak rusak, loot tidak hilang
+- [x] 16 jenis: ekstraksi berhasil dan gagal, loot terlindungi, summon dan recall
+- [x] 11 jenis lama masih menyerang, Guard, dan Attack seperti sebelumnya
 - [ ] Cave Spider memanjat dan memberi Poison (Normal/Hard)
 - [ ] Bogged memberi Poison; Parched memberi Weakness
-- [ ] Vindicator mengejar dengan kapak, tidak membuka atau merusak pintu
-- [ ] Zombified Piglin (dewasa dan baby) diam sampai diprovokasi; piglin liar tidak marah massal
-- [ ] Kelima jenis baru: perlengkapan dan ciri bertahan setelah restart, tanpa entity atau loot ganda
-- [ ] Mata biru tepat di wajah kelima jenis baru
+- [x] Vindicator mengejar dengan kapak, tidak membuka atau merusak pintu
+- [x] Zombified Piglin (dewasa dan baby) diam sampai diprovokasi; piglin liar tidak marah massal
+- [x] Kelima jenis baru: perlengkapan dan ciri bertahan setelah restart, tanpa entity atau loot ganda
+- [x] Mata biru tepat di wajah kelima jenis baru
