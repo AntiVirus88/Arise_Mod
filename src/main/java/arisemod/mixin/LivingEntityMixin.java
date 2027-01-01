@@ -22,6 +22,12 @@ abstract class LivingEntityMixin {
 		if (self.getId() <= -1_000_000) cir.setReturnValue(false);
 	}
 
+	/** Golem dan villager tidak pernah memilih bayangan sebagai target. */
+	@Inject(method = "canAttack(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("HEAD"), cancellable = true, require = 0)
+	private void arise$friendly(LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
+		if (ShadowRules.isShadow(target) && ShadowRules.ignoresShadows((LivingEntity) (Object) this)) cir.setReturnValue(false);
+	}
+
 	@Inject(method = "dropAllDeathLoot", at = @At("HEAD"), cancellable = true)
 	private void arise$beforeLoot(ServerLevel level, DamageSource source, CallbackInfo ci) {
 		LivingEntity self = (LivingEntity) (Object) this;

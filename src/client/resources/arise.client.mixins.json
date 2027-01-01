@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "arisemod.client.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["GhostRenderMixin"],
+	"client": ["CreeperChargeMixin", "GhostRenderMixin", "ShadowLayerMixin"],
 	"injectors": { "defaultRequire": 1 },
 	"overwrites": { "requireAnnotations": true }
 }

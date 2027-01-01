@@ -39,6 +39,11 @@ import arisemod.data.ShadowType;
 
 /** Mengganti AI permusuhan vanilla dengan AI pengawal. */
 public final class ShadowAi {
+	private static final EntityType<?> PIGLIN =
+			BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("piglin"));
+	/** Warden tidak diserang duluan: itu membahayakan pemilik. */
+	private static final EntityType<?> WARDEN =
+			BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("warden"));
 	private static final EntityType<?> ZOMBIFIED_PIGLIN =
 			BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("zombified_piglin"));
 
@@ -203,7 +208,7 @@ public final class ShadowAi {
 
 		/** Enderman dan zombified piglin yang tenang bukan musuh. */
 		private boolean hostile(Mob other) {
-			boolean neutral = other instanceof Enderman || other.getType() == ZOMBIFIED_PIGLIN;
+			boolean neutral = other instanceof Enderman || other.getType() == ZOMBIFIED_PIGLIN || other.getType() == PIGLIN;
 			return other instanceof Enemy && !(neutral && other.getTarget() == null);
 		}
 
@@ -224,23 +229,37 @@ public final class ShadowAi {
 					&& player.distanceToSqr(mob) <= AriseConfig.LEASH_DISTANCE * AriseConfig.LEASH_DISTANCE;
 		}
 
+		/** Attack: apakah mob ini boleh diserang lebih dulu, tanpa menunggu ia bertindak. */
+		private boolean engage(ServerPlayer player, Mob other) {
+			double radius = AriseConfig.ENGAGE_RADIUS;
+			return hostile(other) && other.getType() != WARDEN && player.distanceToSqr(other) <= radius * radius
+					&& mob.getSensing().hasLineOfSight(other);
+		}
+
 		private LivingEntity search(ServerPlayer player) {
 			boolean guard = record.mode == ShadowMode.GUARD;
 			AABB area;
 			if (guard) {
 				area = new AABB(record.guardPos, record.guardPos).inflate(AriseConfig.GUARD_RADIUS);
 			} else {
-				// Lindungi pemilik lebih dulu, baru target yang ia serang.
+				// Lindungi pemilik lebih dulu.
 				if (valid(player, player.getLastHurtByMob())) return player.getLastHurtByMob();
-				area = player.getBoundingBox().inflate(12.0);
+				area = player.getBoundingBox().inflate(AriseConfig.ENGAGE_RADIUS);
 			}
-			Mob best = null;
-			for (Mob other : mob.level().getEntitiesOfClass(Mob.class, area,
-					m -> guard || m.getTarget() == player || ShadowRules.isShadow(m.getTarget()))) {
-				if (valid(player, other) && (best == null || mob.distanceToSqr(other) < mob.distanceToSqr(best))) best = other;
+			Mob threat = null;
+			Mob nearby = null;
+			for (Mob other : mob.level().getEntitiesOfClass(Mob.class, area, m -> !ShadowRules.isShadow(m))) {
+				if (!valid(player, other)) continue;
+				boolean attacking = other.getTarget() == player || ShadowRules.isShadow(other.getTarget());
+				if (guard || attacking) {
+					if (threat == null || mob.distanceToSqr(other) < mob.distanceToSqr(threat)) threat = other;
+				} else if (engage(player, other)) {
+					if (nearby == null || mob.distanceToSqr(other) < mob.distanceToSqr(nearby)) nearby = other;
+				}
 			}
-			if (best == null && !guard && valid(player, player.getLastHurtMob())) return player.getLastHurtMob();
-			return best;
+			if (threat != null) return threat;
+			if (!guard && valid(player, player.getLastHurtMob())) return player.getLastHurtMob();
+			return nearby;
 		}
 
 		@Override

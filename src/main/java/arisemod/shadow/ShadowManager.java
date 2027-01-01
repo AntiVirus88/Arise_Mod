@@ -188,7 +188,7 @@ public final class ShadowManager {
 	}
 
 	private static AriseNetwork.Member member(ShadowRecord record, Mob mob) {
-		return new AriseNetwork.Member(record.type.name(), record.baby, mob.getX(), mob.getY(), mob.getZ());
+		return new AriseNetwork.Member(record.type.name(), record.baby, record.powered, mob.getX(), mob.getY(), mob.getZ());
 	}
 
 	private static void broadcast(ServerPlayer player, boolean summon, List<AriseNetwork.Member> members) {

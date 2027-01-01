@@ -94,7 +94,7 @@ public final class AriseNetwork {
 		}
 	}
 
-	public record Member(String mob, boolean baby, double x, double y, double z) {
+	public record Member(String mob, boolean baby, boolean powered, double x, double y, double z) {
 	}
 
 	/** Animasi summon (summon = true) atau recall seluruh pasukan. */
@@ -107,6 +107,7 @@ public final class AriseNetwork {
 			for (Member m : p.members) {
 				buf.writeUtf(m.mob);
 				buf.writeBoolean(m.baby);
+				buf.writeBoolean(m.powered);
 				buf.writeDouble(m.x);
 				buf.writeDouble(m.y);
 				buf.writeDouble(m.z);
@@ -116,7 +117,7 @@ public final class AriseNetwork {
 			int ownerId = buf.readVarInt();
 			List<Member> members = new ArrayList<>();
 			for (int i = buf.readVarInt(); i > 0; i--) {
-				members.add(new Member(buf.readUtf(), buf.readBoolean(), buf.readDouble(), buf.readDouble(), buf.readDouble()));
+				members.add(new Member(buf.readUtf(), buf.readBoolean(), buf.readBoolean(), buf.readDouble(), buf.readDouble(), buf.readDouble()));
 			}
 			return new SquadPayload(summon, ownerId, members);
 		});

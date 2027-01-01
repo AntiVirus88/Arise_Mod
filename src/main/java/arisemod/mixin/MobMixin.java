@@ -3,11 +3,13 @@ package arisemod.mixin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.world.entity.ConversionParams;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 
 import arisemod.shadow.ShadowRules;
@@ -19,5 +21,11 @@ abstract class MobMixin {
 	private void arise$noConversion(EntityType<?> type, ConversionParams params, EntitySpawnReason reason,
 			ConversionParams.AfterConversion<?> after, CallbackInfoReturnable<Mob> cir) {
 		if (ShadowRules.isShadow((Mob) (Object) this)) cir.setReturnValue(null);
+	}
+
+	/** Iron Golem juga menetapkan target saat tersenggol, tanpa lewat canAttack. */
+	@Inject(method = "setTarget", at = @At("HEAD"), cancellable = true)
+	private void arise$noFriendlyTarget(LivingEntity target, CallbackInfo ci) {
+		if (ShadowRules.isShadow(target) && ShadowRules.ignoresShadows((Mob) (Object) this)) ci.cancel();
 	}
 }
