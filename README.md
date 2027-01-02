@@ -112,17 +112,17 @@ Peluang dan durasi diatur di `src/main/java/arisemod/config/AriseConfig.java`.
 Bagian ini hanya memuat item yang belum lulus; item yang sudah dicentang dihapus pada update berikutnya.
 Gunakan salinan world.
 
-- [ ] Enam jenis baru: ekstraksi berhasil dan gagal, loot terlindungi
-- [ ] Enam jenis baru: summon, recall, Follow, Attack, Guard, simpan dan restart
-- [ ] Pillager mengisi ulang dan menembak; crossbow utuh setelah recall
-- [ ] Piglin bertarung dengan pedang dan dengan crossbow; Piglin liar tidak ikut marah
-- [ ] Piglin Brute memakai kapak emas
-- [ ] Witch melempar potion dan minum sendiri; pemilik dan bayangan lain tidak terkena
-- [ ] Hoglin dan Zoglin menyeruduk dengan knockback, tidak menyerang pemilik atau sekutu
-- [ ] Hoglin dan Zoglin di ruang sempit tetap aman
-- [ ] Pasukan campuran (melee, jarak jauh, support) dalam Attack dan Guard
-- [ ] 16 jenis lama tetap berperilaku sama
-- [ ] Mata biru tepat di wajah enam jenis baru
+- [x] Enam jenis baru: ekstraksi berhasil dan gagal, loot terlindungi
+- [x] Enam jenis baru: summon, recall, Follow, Attack, Guard, simpan dan restart
+- [x] Pillager mengisi ulang dan menembak; crossbow utuh setelah recall
+- [x] Piglin bertarung dengan pedang dan dengan crossbow; Piglin liar tidak ikut marah
+- [x] Piglin Brute memakai kapak emas
+- [x] Witch melempar potion dan minum sendiri; pemilik dan bayangan lain tidak terkena
+- [x] Hoglin dan Zoglin menyeruduk dengan knockback, tidak menyerang pemilik atau sekutu
+- [x] Hoglin dan Zoglin di ruang sempit tetap aman
+- [x] Pasukan campuran (melee, jarak jauh, support) dalam Attack dan Guard
+- [x] 16 jenis lama tetap berperilaku sama
+- [x] Mata biru tepat di wajah enam jenis baru
 
 ## Rencana Alpha.3 (belum dibuat)
 Breeze, Phantom, Evoker, Vex, Ravager, dan Ghast. Target setelah Alpha.3: 28 jenis.
