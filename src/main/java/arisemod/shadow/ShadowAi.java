@@ -9,6 +9,7 @@ import net.minecraft.world.entity.ai.goal.GoalSelector;
 
 import arisemod.data.ShadowRecord;
 import arisemod.mixin.MobGoalsAccessor;
+import arisemod.shadow.ai.BrainAdapter;
 import arisemod.shadow.ai.DefendOwnerGoal;
 import arisemod.shadow.ai.FollowOwnerGoal;
 import arisemod.shadow.ai.GuardPostGoal;
@@ -23,6 +24,8 @@ public final class ShadowAi {
 
 		// Semua target vanilla bertentangan dengan kepemilikan (pemain, villager, golem).
 		targets.removeAllGoals(goal -> true);
+		// Spesies berbasis Brain diatur BrainAdapter tiap tick; goal tambahan akan bertabrakan.
+		if (BrainAdapter.uses(record.type)) return;
 		VanillaCompat.apply(mob, goals);
 
 		goals.addGoal(5, new FollowOwnerGoal(mob, owner, record));

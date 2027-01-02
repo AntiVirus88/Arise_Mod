@@ -2,6 +2,18 @@
 
 Riwayat lengkap, terbaru di atas. README hanya memuat dua versi terakhir.
 
+## Arise 1.1.0-Alpha.2
+Versi alpha untuk pengujian, bukan rilis stabil.
+
+- Enam Shadow baru: Pillager, Piglin, Piglin Brute, Witch, Hoglin, Zoglin (total 22).
+- Piglin, Brute, Hoglin, dan Zoglin tetap memakai AI Brain vanilla; adapter hanya menentukan target dan tujuan jalan.
+- Efek merugikan dari bayangan (potion, panah, gigitan) tidak mengenai pemilik, sekutu, villager, atau mob yang bukan musuh.
+- Witch bayangan menyerang Raider musuh, bukan menyembuhkannya.
+- Piglin, Brute, dan Hoglin bayangan tidak berubah; yang liar tetap seperti vanilla.
+- Bayangan yang terluka tidak mengajak kawanan Piglin atau Hoglin marah.
+- Crossbow yang sudah terisi tetap terisi setelah recall.
+- Author mod: AntiVirus88.
+
 ## Arise 1.1.0-Alpha.1 Hotfix 1
 Laporan: Cave Spider dan Bogged tidak memberi Poison.
 

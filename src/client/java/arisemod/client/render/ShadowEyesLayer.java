@@ -26,8 +26,12 @@ public final class ShadowEyesLayer extends RenderLayer<LivingEntityRenderState, 
 		super(parent);
 		this.adult = texture(type.id);
 		// Versi baby dua tipe ini punya posisi mata berbeda.
-		this.baby = type == ShadowType.ZOMBIE_VILLAGER || type == ShadowType.ZOMBIFIED_PIGLIN
-				? texture(type.id + "_baby") : this.adult;
+		this.baby = switch (type) {
+			case ZOMBIE_VILLAGER, ZOMBIFIED_PIGLIN -> texture(type.id + "_baby");
+			// Model baby-nya punya tata letak lain; mata tidak digambar daripada salah tempat.
+			case PIGLIN, HOGLIN, ZOGLIN -> null;
+			default -> this.adult;
+		};
 	}
 
 	private static Identifier texture(String name) {
@@ -48,7 +52,7 @@ public final class ShadowEyesLayer extends RenderLayer<LivingEntityRenderState, 
 	@Override
 	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, LivingEntityRenderState state,
 			float yRot, float xRot) {
-		if (state.getData(GhostRegistry.TINT) == null) return;
+		if (state.getData(GhostRegistry.TINT) == null || (state.isBaby && baby == null)) return;
 		collector.submitModel(getParentModel(), state, poseStack, RenderTypes.eyes(state.isBaby ? baby : adult),
 				light, OverlayTexture.NO_OVERLAY, state.outlineColor);
 	}

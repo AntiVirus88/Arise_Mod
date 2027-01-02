@@ -41,6 +41,7 @@ import arisemod.data.ShadowRecord;
 import arisemod.data.ShadowState;
 import arisemod.data.ShadowType;
 import arisemod.network.AriseNetwork;
+import arisemod.shadow.ai.BrainAdapter;
 import arisemod.ritual.ExtractionRules;
 
 /** Server-authoritative: summon, recall, pemulihan dan sinkronisasi. */
@@ -282,6 +283,7 @@ public final class ShadowManager {
 			recover(record);
 		} else {
 			record.health = mob.getHealth();
+			ShadowFactory.syncCrossbow(mob, record);
 			if (mob.level() instanceof ServerLevel level) {
 				level.sendParticles(ParticleTypes.PORTAL, mob.getX(), mob.getY() + 0.8, mob.getZ(), 20, 0.3, 0.6, 0.3, 0.1);
 			}
@@ -375,6 +377,7 @@ public final class ShadowManager {
 								healthMoved = true;
 							}
 							if (second) keepClose(player, record, mob);
+							if (BrainAdapter.uses(record.type)) BrainAdapter.tick(mob, player, record);
 						}
 					}
 				}

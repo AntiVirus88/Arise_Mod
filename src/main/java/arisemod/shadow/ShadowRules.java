@@ -2,11 +2,14 @@ package arisemod.shadow;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 
 import arisemod.Arise;
 
@@ -30,6 +33,16 @@ public final class ShadowRules {
 			case "iron_golem", "snow_golem", "villager", "wandering_trader" -> id.getNamespace().equals("minecraft");
 			default -> false;
 		};
+	}
+
+	/**
+	 * Potion, awan lingering, panah, dan gigitan milik bayangan tidak boleh memberi efek
+	 * merugikan kepada pemilik, sekutu, atau mob yang bukan musuh.
+	 */
+	public static boolean blocksEffect(LivingEntity victim, MobEffectInstance effect, Entity source) {
+		Entity origin = source instanceof Projectile projectile ? projectile.getOwner() : source;
+		if (!(origin instanceof Mob shadow) || !isShadow(shadow) || victim == shadow) return false;
+		return effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL && !isValidVictim(shadow, victim);
 	}
 
 	public static boolean allowDamage(LivingEntity victim, Entity attacker) {

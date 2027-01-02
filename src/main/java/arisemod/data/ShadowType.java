@@ -16,7 +16,13 @@ public enum ShadowType {
 	BOGGED("bogged", "Bogged", "Bogged", "bogged_spawn_egg", "bow"),
 	PARCHED("parched", "Parched", "Parched", "parched_spawn_egg", "bow"),
 	VINDICATOR("vindicator", "Vindicator", "Vindic.", "vindicator_spawn_egg", "iron_axe"),
-	ZOMBIFIED_PIGLIN("zombified_piglin", "Zombified Piglin", "Piglin", "zombified_piglin_spawn_egg", "golden_sword", true);
+	ZOMBIFIED_PIGLIN("zombified_piglin", "Zombified Piglin", "Z.Piglin", "zombified_piglin_spawn_egg", "golden_sword", true),
+	PILLAGER("pillager", "Pillager", "Pillager", "pillager_spawn_egg", "crossbow"),
+	PIGLIN("piglin", "Piglin", "Piglin", "piglin_spawn_egg", "golden_sword"),
+	PIGLIN_BRUTE("piglin_brute", "Piglin Brute", "Brute", "piglin_brute_spawn_egg", "golden_axe"),
+	WITCH("witch", "Witch", "Witch", "witch_spawn_egg"),
+	HOGLIN("hoglin", "Hoglin", "Hoglin", "hoglin_spawn_egg"),
+	ZOGLIN("zoglin", "Zoglin", "Zoglin", "zoglin_spawn_egg");
 
 	/** Id vanilla tipe entity, label penuh, label pendek untuk slot, dan item ikon. */
 	public final String id;

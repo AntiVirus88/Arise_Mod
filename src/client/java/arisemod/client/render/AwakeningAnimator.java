@@ -20,7 +20,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -89,7 +88,7 @@ public final class AwakeningAnimator {
 		if (!(ShadowFactory.entityType(ShadowType.byName(type)).create(level, EntitySpawnReason.TRIGGERED) instanceof Mob mob)) {
 			return null;
 		}
-		if (mob instanceof Zombie zombie) zombie.setBaby(baby);
+		mob.setBaby(baby);
 		mob.setId(nextId--);
 		mob.setNoGravity(true);
 		mob.setSilent(true);

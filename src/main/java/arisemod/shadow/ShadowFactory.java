@@ -15,10 +15,11 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.entity.monster.skeleton.Bogged;
-import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import arisemod.Arise;
 import arisemod.data.ShadowRecord;
@@ -58,18 +59,28 @@ public final class ShadowFactory {
 		for (EquipmentSlot slot : SLOTS) {
 			equipment.add(mob.getItemBySlot(slot).copy());
 		}
-		boolean baby = mob instanceof Zombie zombie && zombie.isBaby();
+		boolean baby = mob.isBaby();
+		// Potion di tangan Witch hanya sedang diminum, bukan perlengkapan.
+		if (mob instanceof Witch) equipment.set(0, ItemStack.EMPTY);
 		boolean powered = mob instanceof Creeper creeper && creeper.isPowered();
 		ShadowRecord record = new ShadowRecord(UUID.randomUUID(), typeOf(mob), baby, powered, equipment, mob.getMaxHealth());
 		if (mob instanceof Bogged bogged && bogged.isSheared()) record.traits.put("sheared", "true");
 		return record;
 	}
 
+	/** Crossbow yang sudah terisi harus tetap terisi setelah recall. Hanya crossbow yang disalin. */
+	public static void syncCrossbow(Mob mob, ShadowRecord record) {
+		for (int i = 0; i < 2 && i < record.equipment.size(); i++) {
+			ItemStack live = mob.getItemBySlot(SLOTS[i]);
+			if (live.is(Items.CROSSBOW) && record.equipment.get(i).is(Items.CROSSBOW)) record.equipment.set(i, live.copy());
+		}
+	}
+
 	public static Mob create(ServerLevel level, ShadowRecord record, UUID owner) {
 		if (!(entityType(record.type).create(level, EntitySpawnReason.MOB_SUMMONED) instanceof Mob mob)) return null;
 
 		mob.setAttached(Arise.SHADOW_OWNER, owner.toString());
-		if (mob instanceof Zombie zombie) zombie.setBaby(record.baby);
+		mob.setBaby(record.baby);
 		if (mob instanceof Creeper creeper && record.powered) creeper.setAttached(Arise.POWERED, true);
 
 		for (int i = 0; i < SLOTS.length && i < record.equipment.size(); i++) {

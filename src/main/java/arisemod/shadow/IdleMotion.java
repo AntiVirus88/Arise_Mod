@@ -24,6 +24,12 @@ public final class IdleMotion {
 			case PARCHED -> motion(25 * wave(t, 110), 4 * wave(t, 95), 0, 0);
 			case VINDICATOR -> motion(12 * wave(t, 80), 0, 0, 0);
 			case ZOMBIFIED_PIGLIN -> motion(0, 8 * wave(t, 75), 2 * wave(t, 150), 0);
+			case PILLAGER -> motion(18 * wave(t, 90), 0, 0, 0);
+			case PIGLIN -> motion(10 * wave(t, 70), 5 * wave(t, 130), 0, 0);
+			case PIGLIN_BRUTE -> motion(6 * wave(t, 120), 0, 2 * wave(t, 120), 0);
+			case WITCH -> motion(12 * wave(t, 160), 6 * wave(t, 55), 0, 0);
+			case HOGLIN -> motion(0, 6 * positive(t, 80), 0, 0);
+			case ZOGLIN -> motion(5 * wave(t, 30), 5 * positive(t, 60), 0, 0);
 		};
 	}
 

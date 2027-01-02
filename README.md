@@ -1,11 +1,11 @@
-# Arise 1.1.0-Alpha.1 Hotfix 1
+# Arise 1.1.0-Alpha.2
 
 Mod Fabric bergaya Vanilla+: kalahkan mob, bangkitkan sebagai pasukan bayangan, lalu perintah mereka satu per satu.
 
 **Status: Alpha (untuk pengujian).** Lihat "Pengujian yang belum selesai" di bagian bawah.
 
 ## Fitur
-- Shadow Extraction: 3 percobaan, peluang menurun seiring waktu, 16 jenis mob.
+- Shadow Extraction: 3 percobaan, peluang menurun seiring waktu, 22 jenis mob.
 - Shadow Preservation: 15 slot, pilih yang disummon, lepaskan bayangan.
 - Summon dan recall beranimasi, mode Guard dan Attack per bayangan.
 - Loot ritual aman dari restart dan bisa dipulihkan.
@@ -18,7 +18,7 @@ Mod Fabric bergaya Vanilla+: kalahkan mob, bangkitkan sebagai pasukan bayangan, 
 | G | Panel Shadow Extraction |
 | Shift + klik kanan | Menu perintah bayangan |
 
-Mob yang didukung (16): Zombie, Husk, Drowned, Zombie Villager, Zombified Piglin, Skeleton, Stray, Wither Skeleton, Bogged, Parched, Creeper, Spider, Cave Spider, Enderman, Blaze, Vindicator.
+Mob yang didukung (22): Zombie, Husk, Drowned, Zombie Villager, Zombified Piglin, Skeleton, Stray, Wither Skeleton, Bogged, Parched, Creeper, Spider, Cave Spider, Enderman, Blaze, Vindicator, Pillager, Piglin, Piglin Brute, Witch, Hoglin, Zoglin.
 
 ## Persyaratan
 | Komponen | Versi |
@@ -28,22 +28,24 @@ Mob yang didukung (16): Zombie, Husk, Drowned, Zombie Villager, Zombified Piglin
 | Fabric API | 0.170.0+26.3 |
 | Java | 25 |
 
+## Arise 1.1.0-Alpha.2
+Versi alpha untuk pengujian, bukan rilis stabil.
+
+- Enam Shadow baru: Pillager, Piglin, Piglin Brute, Witch, Hoglin, Zoglin (total 22).
+- Piglin, Brute, Hoglin, dan Zoglin tetap memakai AI Brain vanilla; adapter hanya menentukan target dan tujuan jalan.
+- Efek merugikan dari bayangan (potion, panah, gigitan) tidak mengenai pemilik, sekutu, villager, atau mob yang bukan musuh.
+- Witch bayangan menyerang Raider musuh, bukan menyembuhkannya.
+- Piglin, Brute, dan Hoglin bayangan tidak berubah; yang liar tetap seperti vanilla.
+- Bayangan yang terluka tidak mengajak kawanan Piglin atau Hoglin marah.
+- Crossbow yang sudah terisi tetap terisi setelah recall.
+- Author mod: AntiVirus88.
+
 ## Arise 1.1.0-Alpha.1 Hotfix 1
 Laporan: Cave Spider dan Bogged tidak memberi Poison.
 
 - Diperiksa: bayangan memakai serangan gigitan dan panah asli vanilla. Kode serangan tidak diubah.
 - Penyebab gejala: aturan vanilla. Semua undead, Spider, dan Cave Spider kebal Poison; hanya Parched yang kebal Weakness.
 - Ditambahkan uji regresi di server self-test: Cave Spider pada Easy, Normal, Hard, serta isi panah Bogged, Parched, Stray, dan Skeleton.
-
-## Arise 1.1.0-Alpha.1
-Versi alpha untuk pengujian, bukan rilis stabil.
-
-- AI Shadow modular: kemampuan serang bawaan tiap mob dipertahankan; hanya perilaku berkeliaran, kabur, merusak block, dan menarget bebas yang dimatikan.
-- Lima Shadow baru: Cave Spider, Bogged, Parched, Vindicator, Zombified Piglin (total 16).
-- Blaze memakai goal serangan vanilla; fireball-nya tetap tidak menyalakan api.
-- Zombified Piglin netral: tidak menyerang lebih dulu dan tidak mengajak piglin lain marah.
-- Data versi 3 dengan ciri spesies yang bisa diperluas; data 1.0.5 tetap dimuat.
-- Tempat summon diperiksa untuk seluruh badan entity.
 
 Riwayat sebelumnya: [CHANGELOG.md](CHANGELOG.md).
 
@@ -52,7 +54,7 @@ Riwayat sebelumnya: [CHANGELOG.md](CHANGELOG.md).
 
     ./gradlew build          (Windows: gradlew.bat build)
 
-Hasil: `build/libs/arise-1.1.0-alpha.1-hotfix.1.jar` (jangan pakai `-sources.jar`).
+Hasil: `build/libs/arise-1.1.0-alpha.2.jar` (jangan pakai `-sources.jar`).
 
 **Lewat GitHub** (tanpa memasang JDK): unggah isi folder ini ke repository baru, buka tab *Actions*,
 tunggu workflow `build`, lalu unduh *Artifacts*.
@@ -60,7 +62,7 @@ tunggu workflow `build`, lalu unduh *Artifacts*.
 Kalau gagal, kirim log error lengkapnya.
 
 ## Instalasi
-Pasang Fabric Loader untuk 26.3, lalu taruh `arise-1.1.0-alpha.1-hotfix.1.jar` dan Fabric API di folder `mods`.
+Pasang Fabric Loader untuk 26.3, lalu taruh `arise-1.1.0-alpha.2.jar` dan Fabric API di folder `mods`.
 Untuk multiplayer, server dan setiap client memerlukan keduanya.
 
 ## Cara bermain
@@ -94,13 +96,33 @@ Peluang dan durasi diatur di `src/main/java/arisemod/config/AriseConfig.java`.
 - Teks GUI berbahasa Indonesia.
 
 ## Known Issues
-- Poison dari Cave Spider dan Bogged tidak berlaku pada zombie, skeleton (dan variannya), Spider, Cave Spider, serta Wither. Ini aturan vanilla.
+- Poison tidak berlaku pada zombie, skeleton (dan variannya), Spider, Cave Spider, serta Wither. Ini aturan vanilla.
 - Cave Spider tidak memberi Poison pada difficulty Easy (aturan vanilla).
+- Witch memilih potion dengan logika vanilla, sehingga Harming yang mengenai undead justru menyembuhkannya.
+- Piglin dan Hoglin baby mengikuti perilaku vanilla (kurang atau tidak bertarung), dan mata birunya tidak digambar pada Piglin, Hoglin, dan Zoglin baby.
+- Zombified Piglin, Zoglin, atau Wither Skeleton di dekat Piglin bisa mengganggu sesaat perilaku Piglin bayangan.
+- Potion Witch yang masih melayang saat Witch di-recall bisa lolos dari perlindungan sekutu.
+
+## Pengujian
+**Otomatis (GitHub Actions):** aturan inti, audit mixin server, simpan/muat data, AI 22 spesies, efek serangan per difficulty, efek panah, potion Witch, perlindungan sekutu, transformasi, dan komponen crossbow. Hasilnya lihat di tab Actions.
+
+**Manual (sudah lulus sampai Alpha.1 Hotfix 1):** semua item pengujian sebelumnya.
 
 ## Pengujian yang belum selesai
 Bagian ini hanya memuat item yang belum lulus; item yang sudah dicentang dihapus pada update berikutnya.
 Gunakan salinan world.
 
-- [x] Cave Spider memanjat; pada Normal dan Hard meracuni Pillager atau Creeper
-- [x] Panah Bogged meracuni Pillager (Attack dan Guard); Parched tetap memberi Weakness
-- [x] Busur Bogged tetap ada setelah recall dan restart
+- [ ] Enam jenis baru: ekstraksi berhasil dan gagal, loot terlindungi
+- [ ] Enam jenis baru: summon, recall, Follow, Attack, Guard, simpan dan restart
+- [ ] Pillager mengisi ulang dan menembak; crossbow utuh setelah recall
+- [ ] Piglin bertarung dengan pedang dan dengan crossbow; Piglin liar tidak ikut marah
+- [ ] Piglin Brute memakai kapak emas
+- [ ] Witch melempar potion dan minum sendiri; pemilik dan bayangan lain tidak terkena
+- [ ] Hoglin dan Zoglin menyeruduk dengan knockback, tidak menyerang pemilik atau sekutu
+- [ ] Hoglin dan Zoglin di ruang sempit tetap aman
+- [ ] Pasukan campuran (melee, jarak jauh, support) dalam Attack dan Guard
+- [ ] 16 jenis lama tetap berperilaku sama
+- [ ] Mata biru tepat di wajah enam jenis baru
+
+## Rencana Alpha.3 (belum dibuat)
+Breeze, Phantom, Evoker, Vex, Ravager, dan Ghast. Target setelah Alpha.3: 28 jenis.

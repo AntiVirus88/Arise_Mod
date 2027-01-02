@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "arisemod.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"mixins": ["BoggedMixin", "CreeperMixin", "EndermanMixin", "EntityMixin", "HopperMixin", "LivingEntityMixin", "MobGoalsAccessor", "MobMixin", "SmallFireballMixin", "VillagerSensorMixin", "ZombifiedPiglinMixin"],
+	"mixins": ["AbstractPiglinMixin", "BoggedMixin", "HoglinAiMixin", "HoglinMixin", "PiglinAiMixin", "PiglinBruteAiMixin", "CreeperMixin", "EndermanMixin", "EntityMixin", "HopperMixin", "LivingEntityMixin", "MobGoalsAccessor", "MobMixin", "SmallFireballMixin", "VillagerSensorMixin", "WitchMixin", "ZombifiedPiglinMixin"],
 	"injectors": { "defaultRequire": 1 },
 	"overwrites": { "requireAnnotations": true }
 }
