@@ -1,4 +1,4 @@
-# Arise 1.1.0-Alpha.1
+# Arise 1.1.0-Alpha.1 Hotfix 1
 
 Mod Fabric bergaya Vanilla+: kalahkan mob, bangkitkan sebagai pasukan bayangan, lalu perintah mereka satu per satu.
 
@@ -28,6 +28,13 @@ Mob yang didukung (16): Zombie, Husk, Drowned, Zombie Villager, Zombified Piglin
 | Fabric API | 0.170.0+26.3 |
 | Java | 25 |
 
+## Arise 1.1.0-Alpha.1 Hotfix 1
+Laporan: Cave Spider dan Bogged tidak memberi Poison.
+
+- Diperiksa: bayangan memakai serangan gigitan dan panah asli vanilla. Kode serangan tidak diubah.
+- Penyebab gejala: aturan vanilla. Semua undead, Spider, dan Cave Spider kebal Poison; hanya Parched yang kebal Weakness.
+- Ditambahkan uji regresi di server self-test: Cave Spider pada Easy, Normal, Hard, serta isi panah Bogged, Parched, Stray, dan Skeleton.
+
 ## Arise 1.1.0-Alpha.1
 Versi alpha untuk pengujian, bukan rilis stabil.
 
@@ -38,19 +45,6 @@ Versi alpha untuk pengujian, bukan rilis stabil.
 - Data versi 3 dengan ciri spesies yang bisa diperluas; data 1.0.5 tetap dimuat.
 - Tempat summon diperiksa untuk seluruh badan entity.
 
-## Arise 1.0.5
-Fokus keamanan data dan kestabilan.
-
-- Transaksi loot langsung ditulis ke disk, sehingga data tidak tertinggal dari dunia setelah crash.
-- Jika dunia mundur setelah crash: ritual yang mobnya hidup lagi dibatalkan, dan loot ritual yang sudah menjadi bayangan tidak diberikan ulang.
-- Hopper dan hopper minecart tidak bisa mengambil loot selama ritual berlangsung.
-- Data divalidasi dan dimigrasikan (versi 2). Tipe bayangan atau item yang tidak dikenali disimpan utuh, tidak diubah menjadi Zombie.
-- Cadangan otomatis `data/arise/shadows.dat.bak` dan `.bak2` setiap server dinyalakan.
-- Guard: keluar dari radius 10 block berarti berhenti bertarung dan pulang; dipindahkan bila tersangkut 5 detik atau lebih dari 14 block.
-- CI menyalakan server asli untuk memeriksa mixin server serta simpan/muat data.
-
-**Memulihkan data:** tutup world, salin `shadows.dat.bak` menjadi `shadows.dat`, lalu buka lagi. Loot yang sudah diambil sejak cadangan itu tidak kembali.
-
 Riwayat sebelumnya: [CHANGELOG.md](CHANGELOG.md).
 
 ## Membangun jar
@@ -58,7 +52,7 @@ Riwayat sebelumnya: [CHANGELOG.md](CHANGELOG.md).
 
     ./gradlew build          (Windows: gradlew.bat build)
 
-Hasil: `build/libs/arise-1.1.0-alpha.1.jar` (jangan pakai `-sources.jar`).
+Hasil: `build/libs/arise-1.1.0-alpha.1-hotfix.1.jar` (jangan pakai `-sources.jar`).
 
 **Lewat GitHub** (tanpa memasang JDK): unggah isi folder ini ke repository baru, buka tab *Actions*,
 tunggu workflow `build`, lalu unduh *Artifacts*.
@@ -66,7 +60,7 @@ tunggu workflow `build`, lalu unduh *Artifacts*.
 Kalau gagal, kirim log error lengkapnya.
 
 ## Instalasi
-Pasang Fabric Loader untuk 26.3, lalu taruh `arise-1.1.0-alpha.1.jar` dan Fabric API di folder `mods`.
+Pasang Fabric Loader untuk 26.3, lalu taruh `arise-1.1.0-alpha.1-hotfix.1.jar` dan Fabric API di folder `mods`.
 Untuk multiplayer, server dan setiap client memerlukan keduanya.
 
 ## Cara bermain
@@ -99,16 +93,14 @@ Peluang dan durasi diatur di `src/main/java/arisemod/config/AriseConfig.java`.
 - Bayangan tidak menyerang pemain (tanpa PvP).
 - Teks GUI berbahasa Indonesia.
 
+## Known Issues
+- Poison dari Cave Spider dan Bogged tidak berlaku pada zombie, skeleton (dan variannya), Spider, Cave Spider, serta Wither. Ini aturan vanilla.
+- Cave Spider tidak memberi Poison pada difficulty Easy (aturan vanilla).
+
 ## Pengujian yang belum selesai
 Bagian ini hanya memuat item yang belum lulus; item yang sudah dicentang dihapus pada update berikutnya.
 Gunakan salinan world.
 
-- [x] Melepas mod dari salinan world: tidak rusak, loot tidak hilang
-- [x] 16 jenis: ekstraksi berhasil dan gagal, loot terlindungi, summon dan recall
-- [x] 11 jenis lama masih menyerang, Guard, dan Attack seperti sebelumnya
-- [ ] Cave Spider memanjat dan memberi Poison (Normal/Hard)
-- [ ] Bogged memberi Poison; Parched memberi Weakness
-- [x] Vindicator mengejar dengan kapak, tidak membuka atau merusak pintu
-- [x] Zombified Piglin (dewasa dan baby) diam sampai diprovokasi; piglin liar tidak marah massal
-- [x] Kelima jenis baru: perlengkapan dan ciri bertahan setelah restart, tanpa entity atau loot ganda
-- [x] Mata biru tepat di wajah kelima jenis baru
+- [ ] Cave Spider memanjat; pada Normal dan Hard meracuni Pillager atau Creeper
+- [ ] Panah Bogged meracuni Pillager (Attack dan Guard); Parched tetap memberi Weakness
+- [ ] Busur Bogged tetap ada setelah recall dan restart

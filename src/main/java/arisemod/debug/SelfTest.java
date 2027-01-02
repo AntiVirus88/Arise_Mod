@@ -1,6 +1,8 @@
 package arisemod.debug;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import com.google.gson.JsonElement;
@@ -10,10 +12,23 @@ import com.mojang.serialization.JsonOps;
 
 import org.spongepowered.asm.mixin.MixinEnvironment;
 
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
 
 import arisemod.Arise;
 import arisemod.data.AriseData;
@@ -59,6 +74,7 @@ public final class SelfTest {
 		require("true".equals(AriseData.CODEC.parse(ops, withTraits).getOrThrow().shadows(owner).get(0).traits.get("sheared")),
 				"traits harus tersimpan");
 		checkSpecies(server, owner);
+		checkAttackEffects(server, owner);
 		require(saved.toString().contains("BUKAN_TIPE"), "entri tak dikenal harus tetap tersimpan");
 		Arise.LOGGER.info("ARISE_SELFTEST OK");
 	}
@@ -95,6 +111,103 @@ public final class SelfTest {
 				require(VanillaCompat.has(goals, RangedBowAttackGoal.class), type + ": goal busur");
 			}
 		}
+	}
+
+	/** Panah yang ditembakkan selama uji; null di luar uji. */
+	private static List<AbstractArrow> shot;
+
+	public static void observe(Entity entity) {
+		if (shot != null && entity instanceof AbstractArrow arrow) shot.add(arrow);
+	}
+
+	/** Regresi: efek serangan bawaan spesies harus tetap ada pada bayangan. */
+	private static void checkAttackEffects(MinecraftServer server, UUID owner) {
+		ServerLevel level = server.overworld();
+		Difficulty original = level.getDifficulty();
+
+		// Kekebalan vanilla: undead dan laba-laba tidak bisa diracun.
+		MobEffectInstance poison = new MobEffectInstance(MobEffects.POISON, 100);
+		for (String immune : List.of("zombie", "skeleton", "spider", "cave_spider", "husk", "drowned", "zombified_piglin")) {
+			require(!target(level, immune).canBeAffected(poison), immune + " seharusnya kebal Poison");
+		}
+		for (String open : List.of("creeper", "pillager", "witch", "enderman")) {
+			require(target(level, open).canBeAffected(poison), open + " seharusnya bisa diracun");
+		}
+
+		int normal = caveSpiderBite(server, owner, "easy", Difficulty.EASY);
+		require(normal == 0, "Easy: Cave Spider tidak boleh memberi Poison");
+		normal = caveSpiderBite(server, owner, "normal", Difficulty.NORMAL);
+		int hard = caveSpiderBite(server, owner, "hard", Difficulty.HARD);
+		require(normal > 0 && hard > normal, "Poison Cave Spider: normal=" + normal + " hard=" + hard);
+		Arise.LOGGER.info("ARISE Cave Spider Poison (tick): easy=0 normal={} hard={}", normal, hard);
+
+		arrowEffect(server, owner, ShadowType.BOGGED, MobEffects.POISON);
+		arrowEffect(server, owner, ShadowType.PARCHED, MobEffects.WEAKNESS);
+		arrowEffect(server, owner, ShadowType.STRAY, MobEffects.SLOWNESS);
+		arrowEffect(server, owner, ShadowType.SKELETON, null);
+		setDifficulty(server, original.name().toLowerCase(Locale.ROOT), original);
+	}
+
+	private static void setDifficulty(MinecraftServer server, String name, Difficulty expected) {
+		server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "difficulty " + name);
+		require(server.overworld().getDifficulty() == expected, "tidak bisa mengatur difficulty " + name);
+	}
+
+	private static Mob target(ServerLevel level, String id) {
+		if (!(ShadowFactory.vanillaType(id).create(level, EntitySpawnReason.COMMAND) instanceof Mob mob)) {
+			throw new IllegalStateException("ARISE_SELFTEST gagal: tidak bisa membuat " + id);
+		}
+		mob.snapTo(0.5, 100.0, 2.5, 0.0F, 0.0F);
+		return mob;
+	}
+
+	private static Mob shadow(ServerLevel level, UUID owner, ShadowType type) {
+		Mob mob = ShadowFactory.create(level, new ShadowRecord(UUID.randomUUID(), type, false, false, List.of(), 20.0F), owner);
+		require(mob != null, type + ": entity");
+		mob.snapTo(0.5, 100.0, 0.5, 0.0F, 0.0F);
+		return mob;
+	}
+
+	/** @return durasi Poison pada creeper setelah dua gigitan, 0 bila tidak ada */
+	private static int caveSpiderBite(MinecraftServer server, UUID owner, String name, Difficulty difficulty) {
+		setDifficulty(server, name, difficulty);
+		ServerLevel level = server.overworld();
+		Mob spider = shadow(level, owner, ShadowType.CAVE_SPIDER);
+
+		Mob missed = target(level, "creeper");
+		missed.setPermanentlyInvulnerable(true);
+		require(!spider.doHurtTarget(level, missed) && !missed.hasEffect(MobEffects.POISON),
+				name + ": serangan gagal tidak boleh meracuni");
+
+		Mob victim = target(level, "creeper");
+		require(spider.doHurtTarget(level, victim), name + ": gigitan harus mengenai target");
+		MobEffectInstance first = victim.getEffect(MobEffects.POISON);
+		int duration = first == null ? 0 : first.getDuration();
+		spider.doHurtTarget(level, victim);
+		MobEffectInstance again = victim.getEffect(MobEffects.POISON);
+		require((again == null ? 0 : again.getDuration()) == duration, name + ": Poison tidak boleh bertumpuk");
+		return duration;
+	}
+
+	/** Menembak lewat performRangedAttack asli, lalu memeriksa efek yang dibawa panah. */
+	private static void arrowEffect(MinecraftServer server, UUID owner, ShadowType type, Holder<MobEffect> expected) {
+		ServerLevel level = server.overworld();
+		Mob mob = shadow(level, owner, type);
+		require(mob instanceof AbstractSkeleton && mob.getMainHandItem().is(Items.BOW), type + ": harus memegang busur");
+
+		shot = new ArrayList<>();
+		((AbstractSkeleton) mob).performRangedAttack(target(level, "creeper"), 1.0F);
+		List<AbstractArrow> arrows = shot;
+		shot = null;
+		require(arrows.size() == 1, type + ": harus menembakkan satu panah, dapat " + arrows.size());
+
+		AbstractArrow arrow = arrows.get(0);
+		PotionContents contents = arrow.getPickupItemStackOrigin().get(DataComponents.POTION_CONTENTS);
+		List<MobEffectInstance> effects = contents == null ? List.of() : contents.customEffects();
+		boolean ok = expected == null ? effects.isEmpty() : effects.size() == 1 && effects.get(0).is(expected);
+		require(ok, type + ": efek panah " + effects);
+		Arise.LOGGER.info("ARISE panah {}: {}", type, effects);
+		arrow.discard();
 	}
 
 	private static void require(boolean ok, String what) {

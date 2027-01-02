@@ -2,6 +2,13 @@
 
 Riwayat lengkap, terbaru di atas. README hanya memuat dua versi terakhir.
 
+## Arise 1.1.0-Alpha.1 Hotfix 1
+Laporan: Cave Spider dan Bogged tidak memberi Poison.
+
+- Diperiksa: bayangan memakai serangan gigitan dan panah asli vanilla. Kode serangan tidak diubah.
+- Penyebab gejala: aturan vanilla. Semua undead, Spider, dan Cave Spider kebal Poison; hanya Parched yang kebal Weakness.
+- Ditambahkan uji regresi di server self-test: Cave Spider pada Easy, Normal, Hard, serta isi panah Bogged, Parched, Stray, dan Skeleton.
+
 ## Arise 1.1.0-Alpha.1
 Versi alpha untuk pengujian, bukan rilis stabil.
 
