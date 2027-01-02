@@ -7,8 +7,8 @@ import arisemod.config.AriseConfig;
 
 /** Validasi nilai dari disk. Murni Java supaya bisa diuji tanpa Minecraft. */
 public final class DataRules {
-	/** 1 = data sampai 1.0.4, 2 = 1.0.5 (catatan ritual selesai dan entri tak dikenal). */
-	public static final int CURRENT_VERSION = 2;
+	/** 1 = data sampai 1.0.4, 2 = 1.0.5 (catatan ritual selesai dan entri tak dikenal), 3 = 1.1.0 (traits). */
+	public static final int CURRENT_VERSION = 3;
 
 	public static float maxHealth(float value) {
 		return Float.isFinite(value) && value > 0 ? Math.min(value, 1024.0F) : 20.0F;

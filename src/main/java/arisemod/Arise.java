@@ -111,6 +111,7 @@ public class Arise implements ModInitializer {
 
 		ServerEntityEvents.ALLOW_LOAD.register((entity, level, reason, fromDisk) ->
 				{
+					SelfTest.observe(entity); // hanya aktif saat self-test CI
 					if (entity instanceof ItemEntity item && !fromDisk) RitualManager.onItemAdded(item);
 					return true;
 				});

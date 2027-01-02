@@ -1,7 +1,9 @@
 package arisemod.data;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.mojang.serialization.Codec;
@@ -30,8 +32,9 @@ public final class ShadowRecord {
 			Codec.BOOL.optionalFieldOf("selected", true).forGetter(r -> r.selected),
 			Codec.STRING.optionalFieldOf("mode", "ATTACK").forGetter(r -> r.mode.name()),
 			Vec3.CODEC.optionalFieldOf("guard_pos", Vec3.ZERO).forGetter(r -> r.guardPos),
-			Codec.STRING.optionalFieldOf("guard_dimension", "").forGetter(r -> r.guardDimension)
-	).apply(i, (id, type, baby, powered, equipment, health, maxHealth, state, timer, selected, mode, guardPos, guardDimension) -> {
+			Codec.STRING.optionalFieldOf("guard_dimension", "").forGetter(r -> r.guardDimension),
+			Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("traits", Map.of()).forGetter(r -> r.traits)
+	).apply(i, (id, type, baby, powered, equipment, health, maxHealth, state, timer, selected, mode, guardPos, guardDimension, traits) -> {
 		ShadowRecord record = new ShadowRecord(id, type, baby, powered, equipment, DataRules.maxHealth(maxHealth));
 		record.health = DataRules.health(health, record.maxHealth);
 		record.state = ShadowState.byName(state);
@@ -40,6 +43,7 @@ public final class ShadowRecord {
 		record.mode = ShadowMode.byName(mode);
 		record.guardPos = DataRules.finite(guardPos.x, guardPos.y, guardPos.z) ? guardPos : Vec3.ZERO;
 		record.guardDimension = guardDimension;
+		record.traits.putAll(traits);
 		return record;
 	}));
 
@@ -65,6 +69,8 @@ public final class ShadowRecord {
 	/** Pusat penjagaan untuk mode Guard. */
 	public Vec3 guardPos = Vec3.ZERO;
 	public String guardDimension = "";
+	/** Ciri khas spesies (mis. "sheared"); ciri baru cukup menambah kunci. */
+	public final Map<String, String> traits = new HashMap<>();
 	/** Tidak disimpan: status pulang ke pos Guard. */
 	public boolean returning;
 	public double lastPostDistance;

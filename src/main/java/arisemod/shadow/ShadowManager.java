@@ -236,12 +236,11 @@ public final class ShadowManager {
 			for (int dy : new int[] {0, 1, -1, 2, -2}) {
 				BlockPos pos = center.offset(cell[0], dy, cell[1]);
 				if (!level.isLoaded(pos) || !isSafeFloor(level, pos.below())) continue;
-				BlockState feet = level.getBlockState(pos);
-				if (feet.is(BlockTags.FIRE) || feet.is(Blocks.POWDER_SNOW) || feet.is(Blocks.SWEET_BERRY_BUSH)
-						|| feet.is(Blocks.WITHER_ROSE)) continue;
 				mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), 0.0F);
 				AABB box = mob.getBoundingBox();
 				if (!level.noCollision(mob) || level.containsAnyLiquid(box)) continue;
+				// Seluruh badan diperiksa, bukan hanya satu block di kaki.
+				if (level.getBlockStates(box).anyMatch(ShadowManager::isHarmful)) continue;
 				if (taken.stream().anyMatch(box::intersects)) continue;
 				Vec3 middle = new Vec3(pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5);
 				if (level.clip(new ClipContext(player.getEyePosition(), middle, ClipContext.Block.COLLIDER,
@@ -250,6 +249,11 @@ public final class ShadowManager {
 			}
 		}
 		return false;
+	}
+
+	private static boolean isHarmful(BlockState state) {
+		return state.is(BlockTags.FIRE) || state.is(Blocks.POWDER_SNOW) || state.is(Blocks.SWEET_BERRY_BUSH)
+				|| state.is(Blocks.WITHER_ROSE);
 	}
 
 	private static boolean isSafeFloor(ServerLevel level, BlockPos pos) {

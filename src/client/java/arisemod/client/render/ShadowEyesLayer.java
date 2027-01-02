@@ -25,8 +25,9 @@ public final class ShadowEyesLayer extends RenderLayer<LivingEntityRenderState, 
 	private ShadowEyesLayer(RenderLayerParent<LivingEntityRenderState, EntityModel<LivingEntityRenderState>> parent, ShadowType type) {
 		super(parent);
 		this.adult = texture(type.id);
-		// Hanya Zombie Villager yang posisi matanya berbeda saat baby.
-		this.baby = type == ShadowType.ZOMBIE_VILLAGER ? texture(type.id + "_baby") : this.adult;
+		// Versi baby dua tipe ini punya posisi mata berbeda.
+		this.baby = type == ShadowType.ZOMBIE_VILLAGER || type == ShadowType.ZOMBIFIED_PIGLIN
+				? texture(type.id + "_baby") : this.adult;
 	}
 
 	private static Identifier texture(String name) {
