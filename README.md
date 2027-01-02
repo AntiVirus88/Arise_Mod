@@ -101,6 +101,6 @@ Peluang dan durasi diatur di `src/main/java/arisemod/config/AriseConfig.java`.
 Bagian ini hanya memuat item yang belum lulus; item yang sudah dicentang dihapus pada update berikutnya.
 Gunakan salinan world.
 
-- [ ] Cave Spider memanjat; pada Normal dan Hard meracuni Pillager atau Creeper
-- [ ] Panah Bogged meracuni Pillager (Attack dan Guard); Parched tetap memberi Weakness
-- [ ] Busur Bogged tetap ada setelah recall dan restart
+- [x] Cave Spider memanjat; pada Normal dan Hard meracuni Pillager atau Creeper
+- [x] Panah Bogged meracuni Pillager (Attack dan Guard); Parched tetap memberi Weakness
+- [x] Busur Bogged tetap ada setelah recall dan restart
